@@ -42,6 +42,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <button type="button" onClick="{{openPresets}}" style="min-height: 40px; padding: 0 14px; border-radius: 6px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; border: 1px solid #6b7077; background: #2a2c30; color: #eceef1">PRESETS</button>
 <button type="button" onClick="{{writeVrx}}" disabled="{{writeOff}}" style="opacity: {{writeOpacity}}; min-height: 40px; padding: 0 14px; border-radius: 6px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; min-width: 170px; border: 1px solid {{writeBorder}}; background: {{writeBg}}; color: {{writeFg}}">{{writeLabel}}</button>
 </div>
+<sc-if value="{{showSendTo}}" hint-placeholder-val="{{false}}"><div role="group" aria-label="Send to" style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 14px 10px; padding: 8px 10px; border-radius: 6px; background: #222326">
+<span style="font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.1em; color: #c9ccd1; margin-right: 4px">SEND TO</span>
+<button type="button" onClick="{{sendAll}}" aria-pressed="{{sendIsAll}}" style="min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid {{sendAllBorder}}; background: {{sendAllBg}}; color: {{sendAllFg}}; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer">All</button>
+<sc-for list="{{sendChips}}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{c.toggle}}" aria-pressed="{{c.on}}" title="{{c.title}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid {{c.border}}; background: {{c.dotBg}}; color: #000000; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800">{{c.mark}}</span>{{c.label}}</button></sc-for>
+<span style="margin-left: auto; font-size: 12px; color: {{sendNoteColor}}">{{sendNote}}</span>
+</div></sc-if>
 <div style="display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 10px; padding: 0 14px 14px; align-items: stretch">
 <section aria-label="Channels" style="animation: {{panelAnim}}; background: #222326; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
 <div style="display: flex; align-items: baseline; gap: 10px; padding: 0 2px 4px"><h2 style="margin: 0; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.12em; color: #e2e4e8">CHANNELS</h2><span style="font-size: 12px; color: #8d929a">{{rangeText}}</span></div>
@@ -297,6 +303,13 @@ class Component extends DCLogic {
     const u = this.unitList()[i]; if (!u) return;
     const ui = this.state.uiU || {};
     this.setState({ uiU: Object.assign({}, ui, { [u.uuid]: Object.assign({}, ui[u.uuid], p) }), warn: '' });
+  }
+  // Tick (or untick) every unit at once, in one state change.
+  setAllSend(on) {
+    if (!this.link) return this.setState({ units: this.state.units.map((u) => Object.assign({}, u, { send: on })), warn: '' });
+    const ui = Object.assign({}, this.state.uiU || {});
+    this.unitList().forEach((u) => { ui[u.uuid] = Object.assign({}, ui[u.uuid], { send: on }); });
+    this.setState({ uiU: ui, warn: '' });
   }
   lsGet() { try { return window.localStorage.getItem('gb.vrx.lastPreset') || null; } catch (e) { return null; } }
   lastPatch(name) { if (this.link) { try { if (name) window.localStorage.setItem('gb.vrx.lastPreset', name); else window.localStorage.removeItem('gb.vrx.lastPreset'); } catch (e) { /* not kept */ } } return { lastP: name }; }
@@ -556,7 +569,7 @@ class Component extends DCLogic {
       connDot: total ? '#3ddc6a' : '#ff4d4d', connBorder: total ? '#3f7a52' : '#ff5c5c', connBg: total ? '#1b2a20' : '#3a1414', connFg: total ? '#d8ffe4' : '#ffb3b3',
       noUnits: !total, writeOff: !total, writeOpacity: total ? '1' : '0.45',
       connAnim: st.flashT === 'sent' ? fl : 'none',
-      sendingText: !total ? (this.link && !this.link.connected('vrx') ? (this.link.waitText || 'Waiting for VRX data from the bridge…') : 'Plug in a VRX to read or write settings') : n === total ? 'Write sends to all ' + total : 'Write sends to ' + n + ' of ' + total + ' (see Unit names)',
+      sendingText: !total ? (this.link && !this.link.connected('vrx') ? (this.link.waitText || 'Waiting for VRX data from the bridge…') : 'Plug in a VRX to read or write settings') : n === total ? 'Write sends to all ' + total : 'Write sends to ' + n + ' of ' + total + ' (see Send to)',
       sendingColor: total ? '#8d929a' : '#ffb3b3',
       goUnits: () => this.setState({ tab: 'units' }),
       panelAnim: st.flashT === 'loaded' || st.flashT === 'sent' ? fl : 'none',
@@ -564,6 +577,18 @@ class Component extends DCLogic {
       chgBg: nChg || dirty ? '#3a1414' : '#1b2a20', chgFg: nChg || dirty ? '#ff8a8a' : '#6fdc8f', chgBorder: nChg || dirty ? '#ff5c5c' : '#3f7a52',
       baseText: st.baseText, warn: st.warn,
       units, rows, groups,
+      showSendTo: total > 1,
+      sendIsAll: total > 0 && n === total,
+      sendAll: () => this.setAllSend(true),
+      sendAllBg: n === total ? '#102a33' : '#2a2c30', sendAllBorder: n === total ? accent : '#50545a', sendAllFg: n === total ? '#bff3ff' : '#c9ccd1',
+      sendChips: liveUnits.map((u, i) => ({
+        label: u.savedName, on: !!u.send, mark: u.send ? '✓' : '',
+        title: u.send ? 'Click to leave ' + u.savedName + ' out of the next write' : 'Click to include ' + u.savedName + ' in the next write',
+        bg: u.send ? '#102a33' : 'transparent', border: u.send ? accent : '#50545a', fg: u.send ? '#eceef1' : '#8d929a', dotBg: u.send ? accent : 'transparent',
+        toggle: () => setUnit(i, { send: !u.send })
+      })),
+      sendNote: !n ? 'Pick at least one unit' : n === total ? 'Every connected unit gets these settings' : 'Only ' + targets.map((u) => u.savedName).join(', ') + '. The others keep their own settings.',
+      sendNoteColor: !n ? '#ff8a8a' : '#8d929a',
       writeLabel: !total ? 'NO VRX TO WRITE' : (n === total ? 'WRITE TO ALL ' + n : 'WRITE TO ' + n + ' OF ' + total) + (dirty ? ' ●' : ''),
       writeBg: dirty ? '#ff5c5c' : '#2a2c30', writeFg: dirty ? '#000000' : '#eceef1', writeBorder: dirty ? '#ff5c5c' : '#6b7077',
       writeVrx: () => {
