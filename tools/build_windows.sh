@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
-V="$(node -p "require('./app/package.json').version")"
+V="${VRX_VERSION:-$(node -p "require('./app/package.json').version")}"   # the release workflow sets VRX_VERSION
 EV="33.2.1"                 # Electron (same as Nova Relay)
 SERIALPORT="12.0.0"         # serialport package; its Windows part is a ready-made (prebuilt) library
 DL="$ROOT/dl"; mkdir -p "$DL"
@@ -28,6 +28,8 @@ cp desktop/main.js "$RES/"
 printf '{\n  "name": "vrx-editor-desktop",\n  "productName": "VRX Editor",\n  "version": "%s",\n  "main": "main.js"\n}\n' "$V" > "$RES/package.json"
 python3 -c "from PIL import Image; Image.open('mac/icon-1024.png').resize((512,512), Image.LANCZOS).save('$RES/icon.png')"
 cp -R app/. "$RES/server/"
+# Build stamp: the version this copy is, so it can tell when GitHub has a newer one (app/update.js).
+printf '{"version":"%s","commit":"%s","kind":"windows-x64"}\n' "$V" "${VRX_COMMIT:-$(git rev-parse --short=7 HEAD 2>/dev/null || echo local)}" > "$RES/server/build.json"
 
 # The serialport package, Windows x64 only (the npm package carries ready-made libraries for every system).
 (cd "$RES/server" && npm install --no-save --omit=dev --no-audit --no-fund --ignore-scripts --loglevel=error "serialport@$SERIALPORT" >/dev/null)

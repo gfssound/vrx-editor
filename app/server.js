@@ -16,7 +16,9 @@ const { scan, SerialPort, serialLibrary } = require('./ports');
 const { SimPort } = require('./sim');
 const Firmware = require('./firmware');
 
-const VERSION = require('./package.json').version;
+const Update = require('./update');
+// The version a release build was stamped with (build.json), else package.json's (running from the source).
+const VERSION = Update.readBuild(__dirname).version || require('./package.json').version;
 
 // ---------- options ----------
 const argv = process.argv.slice(2);
@@ -60,6 +62,7 @@ let lastUpdateTime = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function touch() { lastUpdateTime = Date.now(); }
 const FW = Firmware.create((...a) => log(...a), () => touch());
+let writing = 0; // writes to VRX units in progress (an update waits for them)
 
 class Unit {
   constructor(dev, port, usb) {
@@ -167,6 +170,17 @@ if (opt.simulate) for (let k = 0; k < opt.simulate; k++) { const s = new SimPort
 rescan();
 setInterval(rescan, 2000);
 
+function openUrl(u) {
+  const [cmd, args] = process.platform === 'darwin' ? ['open', [u]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', u]] : ['xdg-open', [u]];
+  execFile(cmd, args, { windowsHide: true }, () => {});
+}
+
+// ---------- updates from GitHub (app/update.js) ----------
+const UPD = Update.create({
+  log: (...a) => log(...a), touch: () => touch(), appDir: __dirname, dataDir: DATA, appPid: opt.exitWith, openUrl,
+  isBusy: () => (writing ? 'VRX Editor is writing to a VRX. Update when that’s done.' : FW.view().copying ? 'A firmware copy to a VRX is running. Update when that’s done.' : '')
+});
+
 // ---------- preferences (daylight mode) ----------
 const PREFS = path.join(DATA, 'prefs.json');
 function loadPrefs() { try { return JSON.parse(fs.readFileSync(PREFS, 'utf8')); } catch (e) { return {}; } }
@@ -218,6 +232,7 @@ function state() {
     presets: loadPresets(),
     fw: FW.view(),
     prefs: loadPrefs(),
+    update: UPD.view(),
     usb: lastScan.map((d) => ({ path: d.path, vendor: d.vendor, product: d.product, vrx: d.vrx })),
     portErrors: [...portErrors].map(([p, e]) => ({ port: p, error: e, hint: hint(e) }))
   };
@@ -231,13 +246,25 @@ const server = http.createServer(async (req, res) => {
       const want = await body(req);
       const hit = uuidList().find(([id]) => id === want.uuid);
       if (!hit) return send(res, 404, { error: 'That VRX is no longer connected.' });
-      const r = await hit[1].write(want);
-      return send(res, 200, Object.assign({ ok: true }, r));
+      writing++;
+      try {
+        const r = await hit[1].write(want);
+        return send(res, 200, Object.assign({ ok: true }, r));
+      } finally { writing--; }
     }
     if (url.pathname === '/api/firmware/install' && req.method === 'POST') {
       const data = await rawBody(req, 64 * 1024 * 1024);
       const r = await FW.install(url.searchParams.get('drive') || '', data, url.searchParams.get('name') || '');
       return send(res, 200, r);
+    }
+    if (url.pathname === '/api/update/check' && req.method === 'POST') return send(res, 200, await UPD.check(true));
+    if (url.pathname === '/api/update/open' && req.method === 'POST') { openUrl(UPD.view().releaseUrl); return send(res, 200, { ok: true }); }
+    if (url.pathname === '/api/update/install' && req.method === 'POST') {
+      const r = await UPD.install();
+      send(res, 200, r);
+      // The helper waits for the app (and this server) to close, then swaps the files and starts the new copy.
+      if (r.status === 'restarting') setTimeout(() => { if (opt.exitWith) { try { process.kill(opt.exitWith); } catch (e) { /* gone */ } } shutdown('updating'); }, 700);
+      return;
     }
     if (url.pathname === '/api/prefs' && req.method === 'PUT') {
       const b = await body(req), p = loadPrefs();
@@ -276,10 +303,8 @@ server.listen(opt.port, '127.0.0.1', () => {
   const port = server.address().port, url = 'http://127.0.0.1:' + port + '/';
   log('VRX Editor', VERSION, 'at', url, opt.simulate ? '(simulating ' + opt.simulate + ' units)' : '', 'data in', DATA, '|', process.platform, process.arch, 'node', process.versions.node, '| serial:', serialLibrary());
   if (opt.portFile) fs.writeFileSync(opt.portFile, String(port));
-  if (opt.open) {
-    const [cmd, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
-    execFile(cmd, args, { windowsHide: true }, () => {});
-  }
+  if (opt.open) openUrl(url);
+  setTimeout(() => UPD.check(false), 3000); // quiet: the page speaks up only if there's something new
 });
 
 // Quit with the app window.

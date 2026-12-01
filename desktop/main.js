@@ -103,11 +103,13 @@ function showAbout() {
   });
 }
 // The page switches its own colours; the menu just asks it to.
+function checkUpdates() { if (win) win.webContents.executeJavaScript('window.VRXEditorUI && window.VRXEditorUI.checkUpdates()').catch(() => {}); }
 function toggleTheme() { if (win) win.webContents.executeJavaScript('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()').catch(() => {}); }
 
 Menu.setApplicationMenu(Menu.buildFromTemplate([
   { label: 'File', submenu: [
     { label: 'About VRX Editor', click: showAbout },
+    { label: 'Check for Updates…', click: checkUpdates },
     { type: 'separator' },
     { label: 'Open in Web Browser', accelerator: 'CmdOrCtrl+Shift+B', click: () => url && shell.openExternal(url) },
     { label: 'Show Log File', click: () => shell.showItemInFolder(LOG) },

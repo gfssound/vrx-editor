@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
-V="$(node -p "require('./app/package.json').version")"
+V="${VRX_VERSION:-$(node -p "require('./app/package.json').version")}"   # the release workflow sets VRX_VERSION
 EV="33.2.1"
 ARCH="${1:-x86_64}"
 case "$ARCH" in x86_64) EA=x64 ;; aarch64) EA=arm64 ;; *) echo "Unknown arch $ARCH (x86_64 or aarch64)"; exit 1 ;; esac
@@ -36,6 +36,8 @@ APP="$AD/usr/lib/vrx-editor/resources/app"; mkdir -p "$APP/server"
 cp desktop/main.js "$APP/"
 printf '{\n  "name": "vrx-editor-desktop",\n  "productName": "VRX Editor",\n  "version": "%s",\n  "main": "main.js"\n}\n' "$V" > "$APP/package.json"
 cp -R app/. "$APP/server/"
+# Build stamp: the version this copy is, so it can tell when GitHub has a newer one (app/update.js).
+printf '{"version":"%s","commit":"%s","kind":"appimage-%s"}\n' "$V" "${VRX_COMMIT:-$(git rev-parse --short=7 HEAD 2>/dev/null || echo local)}" "$ARCH" > "$APP/server/build.json"
 python3 -c "from PIL import Image; im = Image.open('mac/icon-1024.png'); im.resize((512,512), Image.LANCZOS).save('$APP/icon.png'); im.resize((256,256), Image.LANCZOS).save('$AD/vrx-editor.png')"
 ln -s vrx-editor.png "$AD/.DirIcon"
 cat > "$AD/vrx-editor.desktop" <<DESK

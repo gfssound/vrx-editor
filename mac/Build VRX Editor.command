@@ -17,6 +17,7 @@ fail() { echo; echo "FAILED while: $STEP"; [ -n "${1:-}" ] && echo "$1"; echo; [
 printf '\033]0;Build VRX Editor\007'
 
 VER=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' app/package.json | head -1)
+[ -n "${VRX_VERSION:-}" ] && VER="$VRX_VERSION"   # the release workflow sets VRX_VERSION
 [ -n "$VER" ] || { STEP="reading the version"; fail "app/package.json is missing."; }
 case "${VRX_MAC_ARCH:-both}" in
   arm64) ARCHS="arm64"; DMGNAME="VRX-Editor-$VER-AppleSilicon.dmg" ;;
@@ -71,6 +72,10 @@ osacompile -l JavaScript -s -o "$APP" "$MAC/window.js" || fail "osacompile could
 RES="$APP/Contents/Resources"
 mkdir -p "$RES/app" || fail
 cp -R app/. "$RES/app/" || fail "Could not copy the app files."
+# Build stamp: the version this copy is, so it can tell when GitHub has a newer one (app/update.js).
+case "${VRX_MAC_ARCH:-both}" in arm64) KIND=mac-arm64 ;; x64) KIND=mac-x64 ;; *) KIND=mac ;; esac
+COMMIT="${VRX_COMMIT:-$(git rev-parse --short=7 HEAD 2>/dev/null || echo local)}"
+printf '{"version":"%s","commit":"%s","kind":"%s"}\n' "$VER" "$COMMIT" "$KIND" > "$RES/app/build.json" || fail
 
 step "Bundling Node.js"
 if [ -n "$NODE_OK" ]; then
@@ -127,6 +132,9 @@ MB=$(( $(du -sm "$STAGE" | cut -f1) * 12 / 10 + 20 ))
 hdiutil create -volname "VRX Editor $VER" -srcfolder "$STAGE" -fs HFS+ -size "${MB}m" -ov -format ULMO "$DMG" >/dev/null || \
   hdiutil create -volname "VRX Editor $VER" -srcfolder "$STAGE" -fs HFS+ -size "${MB}m" -ov -format UDZO "$DMG" >/dev/null || fail "hdiutil could not make the disk image."
 rm -rf "$STAGE" "$WORK"
+# The same app as a zip: what an installed copy downloads to update itself (app/update.js).
+case "${VRX_MAC_ARCH:-both}" in arm64) ZIPNAME="VRX-Editor-$VER-macOS-AppleSilicon.zip" ;; x64) ZIPNAME="VRX-Editor-$VER-macOS-Intel.zip" ;; *) ZIPNAME="VRX-Editor-$VER-macOS.zip" ;; esac
+(cd "$OUT" && ditto -c -k --keepParent "VRX Editor.app" "$ZIPNAME") || fail "Could not zip the app."
 
 echo
 echo "Done:"

@@ -32,12 +32,12 @@ async def main():
         f = pg.locator('input[aria-label="Channel 2 frequency"]'); await f.fill('216.500'); await f.press('Tab')
         await pg.wait_for_timeout(300)
         await pg.screenshot(path='shots/2-edited.png', full_page=True)
-        # Write to SIM-1001 only? untick 2nd unit in Unit names
-        await pg.click('button[role=tab]:text-is("UNIT NAMES")'); await pg.wait_for_timeout(200)
-        await pg.click('button[aria-label="Send settings to SIM-1002"]')
-        await pg.click('button[role=tab]:text-is("SETTINGS")'); await pg.wait_for_timeout(200)
-        wb = pg.locator('button:has-text("WRITE TO 1 OF 2")'); ok(await wb.count() == 1, 'write button says 1 of 2')
-        await wb.click()
+        # Write to SIM-1001 only: Write to Selected, untick SIM-1002, Write
+        await pg.click('button:text-is("WRITE TO SELECTED…")')
+        dlg = pg.get_by_role('dialog', name='Write to selected units'); await dlg.wait_for()
+        await dlg.get_by_text('SIM-1002').click()
+        ok(await dlg.get_by_text('1 of 2 selected').count() == 1, 'pop-up says 1 of 2 selected')
+        await dlg.get_by_role('button', name='WRITE', exact=True).click()
         await pg.wait_for_timeout(1200); await pg.screenshot(path='shots/3-writing.png')
         await pg.wait_for_timeout(4000)
         await pg.screenshot(path='shots/4-written.png', full_page=True)

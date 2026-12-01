@@ -70,7 +70,9 @@ async function checkServer(port, logFile) {
       const port = await waitPort(pf, 90000, p);
       const st = await checkServer(port, log);
       const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
-      ok(st.version === pkg.version, 'version ' + st.version);
+      let stamp = {}; try { stamp = JSON.parse(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')); } catch (e) { /* from source */ }
+      const want = arg('--expect-version') || stamp.version || pkg.version;
+      ok(st.version === want && (!arg('--expect-version') || (stamp.version === want && st.update && st.update.current === want)), 'version ' + st.version + (stamp.kind ? ' (' + stamp.kind + ', commit ' + stamp.commit + ')' : ''));
       const first = fs.readFileSync(log, 'utf8').split('\n').find((l) => / at http/.test(l)) || '';
       console.log('     ' + first.replace(/^\S+ /, ''));
       if (arg('--expect-serial')) ok(first.includes('serial: ' + arg('--expect-serial')), 'serial library: ' + arg('--expect-serial'));

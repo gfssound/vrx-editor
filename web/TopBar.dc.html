@@ -17,9 +17,34 @@ body{margin:0}
 <span style="font-weight: 700; font-size: 20px; letter-spacing: 0.2em">VRX EDITOR</span>
 <sc-if value="{{sim}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 10px; border-radius: 999px; border: 1px solid var(--c-00a9cc, #00a9cc); color: var(--c-00d2ff, #00d2ff); font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700">SIMULATED UNITS</span></sc-if>
 <sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><span role="alert" title="{{errTitle}}" style="padding: 3px 10px; border-radius: 6px; border: 1px solid var(--c-ff5a5a, #ff5a5a); background: rgba(255,90,90,0.12); color: var(--c-ffb3b3, #ffb3b3); font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; max-width: 560px">{{errText}}</span></sc-if>
+<sc-if value="{{updChip}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{openUpd}}" style="display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--c-3ddc6a, #3ddc6a); background: var(--c-1b2a20, #1b2a20); color: var(--c-a6f0bd, #a6f0bd); font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; cursor: pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"></path></svg>Update {{updLatest}}</button></sc-if>
 <span style="margin-left: auto; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; color: var(--c-8d929a, #8d929a)">{{ver}}</span>
 <button type="button" onClick="{{toggleTheme}}" aria-pressed="{{isLight}}" aria-label="Daylight mode" title="{{themeTitle}}" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-e2e4e8, #e2e4e8); cursor: pointer"><sc-if value="{{isLight}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDark}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path></svg></sc-if></button>
 </div>
+<sc-if value="{{updOpen}}" hint-placeholder-val="{{false}}">
+<div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Inter, Helvetica, Arial, sans-serif">
+<button type="button" onClick="{{closeUpd}}" aria-label="Close" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); border: 0; cursor: pointer"></button>
+<div role="dialog" aria-modal="true" aria-label="{{updTitle}}" style="position: relative; width: 100%; max-width: 540px; max-height: calc(100vh - 32px); background: var(--c-26282b, #26282b); border: 1px solid var(--c-45484d, #45484d); border-radius: 12px; box-shadow: 0 24px 48px rgba(0,0,0,0.6); color: var(--c-eceef1, #eceef1); display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: linear-gradient(180deg, var(--c-34373c, #34373c), var(--c-24262a, #24262a)); border-bottom: 1px solid var(--c-0d0e10, #0d0e10)">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 0.06em">{{updTitle}}</span><span style="font-size: 13px; color: var(--c-b9bdc4, #b9bdc4)">{{updSub}}</span></span>
+<button type="button" onClick="{{closeUpd}}" aria-label="Close" style="margin-left: auto; width: 40px; height: 40px; flex: none; border-radius: 8px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-eceef1, #eceef1); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; overflow-y: auto">
+<sc-if value="{{updHasNotes}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 10px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-8d929a, #8d929a)">WHAT'S NEW</span>
+<sc-for list="{{updNotes}}" as="n" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: var(--c-1d1f22, #1d1f22)"><span style="font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; color: var(--c-e2e4e8, #e2e4e8)">{{n.version}}</span><sc-for list="{{n.lines}}" as="l" hint-placeholder-count="2"><span style="font-size: 13px; line-height: 1.45; color: var(--c-c9ccd1, #c9ccd1)">{{l.text}}</span></sc-for></div></sc-for>
+</div></sc-if>
+<sc-if value="{{updBusy}}" hint-placeholder-val="{{false}}"><div role="status" style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 600; color: var(--c-e2e4e8, #e2e4e8)">{{updBusyText}}</span><div style="height: 8px; border-radius: 4px; background: var(--c-15161a, #15161a); overflow: hidden"><div style="height: 8px; width: {{updPct}}; background: var(--c-00d2ff, #00d2ff)"></div></div></div></sc-if>
+<sc-if value="{{updHasWhy}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; line-height: 1.45; color: var(--c-f5c55c, #f5c55c)">{{updWhy}}</span></sc-if>
+<sc-if value="{{updHasErr}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 13px; line-height: 1.45; color: var(--c-ff8a8a, #ff8a8a)">{{updErr}}</span></sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--c-33363b, #33363b)">
+<span style="flex: 1"></span>
+<button type="button" onClick="{{closeUpd}}" style="min-height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-eceef1, #eceef1); font-weight: 700; font-family: inherit; cursor: pointer">{{updCloseText}}</button>
+<sc-if value="{{updCanGo}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{goUpd}}" disabled="{{updBusy}}" style="min-height: 42px; padding: 0 20px; border-radius: 8px; border: 0; background: var(--c-00d2ff, #00d2ff); color: var(--c-000000, #000000); font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.06em; opacity: {{updGoOpacity}}; cursor: pointer">{{updGoText}}</button></sc-if>
+</div>
+</div>
+</div>
+</sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"string","default":"VRX"},"$preview":{"width":1280,"height":64}}'>
 class Component extends DCLogic {
@@ -33,7 +58,28 @@ class Component extends DCLogic {
     const i = (this.link && this.link.state.info) || {};
     const errs = (this.link && this.link.state.portErrors) || [];
     const light = !!(this.link && this.link.theme && this.link.theme() === 'light');
-    return { isLight: light, isDark: !light, themeTitle: light ? 'Switch to dark mode' : 'Switch to daylight mode',
+    // Updates (app/update.js via the link): a chip when a newer version is out, and the update window.
+    const L = this.link, u = (L && L.state.update) || null, uo = !!(L && L.updateOpen && L.updateOpen());
+    const busy = !!u && (u.status === 'downloading' || u.status === 'installing' || u.status === 'restarting');
+    const checking = !!u && u.status === 'checking';
+    const upd = {
+      updChip: !!u && u.available && !!u.latest, updLatest: u ? u.latest : '', openUpd: () => L && L.showUpdate(),
+      updOpen: uo && !!u, closeUpd: () => L && L.hideUpdate(),
+      updTitle: !u ? '' : checking ? 'CHECKING FOR UPDATES' : u.available ? 'UPDATE AVAILABLE' : u.error ? 'COULDN’T CHECK' : 'UP TO DATE',
+      updSub: !u ? '' : checking ? 'Asking GitHub for the newest version…'
+        : u.available ? 'VRX Editor ' + u.latest + ' is ready.' + (u.current ? ' You have ' + u.current + '.' : '')
+        : u.error ? '' : 'You have the newest version' + (u.current ? ' (' + u.current + ')' : '') + '.',
+      updHasNotes: !!u && u.available && (u.notes || []).length > 0,
+      updNotes: ((u && u.notes) || []).map((n) => ({ version: n.version, lines: (n.lines || []).map((t) => ({ text: t })) })),
+      updBusy: busy, updPct: Math.round(((u && u.progress) || 0) * 100) + '%',
+      updBusyText: !u ? '' : u.status === 'downloading' ? 'Downloading ' + Math.round((u.progress || 0) * 100) + '%…' : 'Installing. VRX Editor will close and open again by itself.',
+      updHasWhy: !!u && u.available && !u.canInstall && !!u.whyNot, updWhy: u ? u.whyNot + ' You can download it from GitHub instead.' : '',
+      updHasErr: !!u && !!u.error, updErr: u ? u.error : '',
+      updCanGo: !!u && u.available && !checking, updGoText: u && u.canInstall ? 'UPDATE NOW' : 'DOWNLOAD FROM GITHUB', updGoOpacity: busy ? '0.5' : '1',
+      updCloseText: u && u.available && !busy ? 'Later' : 'Close',
+      goUpd: () => { if (!L || busy) return; if (u.canInstall) L.updateInstall(); else L.updateOpenPage(); }
+    };
+    return { ...upd, isLight: light, isDark: !light, themeTitle: light ? 'Switch to dark mode' : 'Switch to daylight mode',
       toggleTheme: () => { if (this.link && this.link.setTheme) this.link.setTheme(light ? 'dark' : 'light'); },
       sim: !!i.simulate, ver: i.version ? 'v' + i.version : '', hasErr: errs.length > 0, errText: errs.length ? errs[0].hint : '', errTitle: errs.map((e) => e.port + ': ' + e.error).join('\n') };
   }

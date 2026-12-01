@@ -98,6 +98,7 @@ function run() {
         'openInBrowser:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString(G.url)); } },
         'showLogFolder:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.selectFileInFileViewerRootedAtPath(G.logPath, ''); } },
         // The page switches its own colours; the menu just asks it to.
+        'checkUpdates:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.checkUpdates()', null); } catch (e) { /* page not ready */ } } },
         'toggleTheme:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()', null); } catch (e) { /* page not ready */ } } },
         'showAbout:': { types: ['void', ['id']], implementation: function () {
           var v = ''; try { v = JSON.parse(readText(G.res + '/app/package.json')).version; } catch (e) { /* unknown */ }
@@ -123,6 +124,7 @@ function run() {
         var fileMenu = $.NSMenu.alloc.initWithTitle('File');
         menu = fileMenu;
         add('About VRX Editor', 'showAbout:', '');
+        add('Check for Updates…', 'checkUpdates:', '');
         var fileTop = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('File', null, '');
         fileTop.setSubmenu(fileMenu);
         bar.insertItemAtIndex(fileTop, Math.min(1, bar.numberOfItems));

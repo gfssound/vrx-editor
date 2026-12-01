@@ -1,8 +1,12 @@
 # VRX Editor release notes
 
-Each version's section is put on its GitHub release page by `.github/workflows/release.yml`.
+Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
-## 0.1.4
+## 0.1.5
+- **Updates by itself.** From this version on, VRX Editor checks GitHub when it starts and offers each new version, with what's new. Update Now downloads it, closes, swaps itself and opens again; your presets and settings stay. Also File › Check for Updates. (0.1.4 and older need this one download by hand.)
+- **Write to All, or Write to Selected:** Write to Selected opens a list of the connected units to tick; the others keep their own settings.
+- **Daylight mode:** the sun button in the top bar, or View › Daylight Mode.
+- **File › About VRX Editor** (the "not made by Zaxcom" line moved there from the top bar).
 - **New: Firmware tab.** Install VRX firmware from Zaxcom (the .uf2 file) on one VRX or several:
   1. Choose the .uf2 file. VRX Editor checks it straight away: every block present and undamaged, made for the VRX's chip (Raspberry Pi RP2040), and the version from its name (VRX-414.uf2 = 4.14). Pick Zaxcom's VRX_Release_Notes.txt with it to see what's new in that version.
   2. Start the VRX in update mode: turn it on holding A/B and * within 3 seconds. Your computer shows it as a drive called RPI-RP2 (the chip's own name; it can't be changed).

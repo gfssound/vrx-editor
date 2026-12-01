@@ -6,7 +6,7 @@
   'use strict';
   const state = { vrx: null, presets: null, info: null, prefs: {} };
   // Daylight mode: the page's colours switch with data-theme on <html> (tools/theme.py); the choice is kept by the app.
-  let theme = 'dark', themeHeldUntil = 0;
+  let theme = 'dark', themeHeldUntil = 0, updOpen = false;
   function applyTheme(t) { theme = t === 'light' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', theme); }
   try { applyTheme(window.localStorage.getItem('vrx.theme') || 'dark'); } catch (e) { applyTheme('dark'); }
   const subs = new Set();
@@ -28,6 +28,13 @@
       state.fw = d.fw || null;
       link.vrxCaps = d.caps;
       state.prefs = d.prefs || {};
+      state.update = d.update || null;
+      // A newer version: open the update window once per session for that version (it speaks up only then).
+      const u = state.update;
+      if (u && u.available && u.latest && !u.manual) {
+        let seen = ''; try { seen = window.sessionStorage.getItem('vrx.updateShown') || ''; } catch (e) { /* none */ }
+        if (seen !== u.latest) { updOpen = true; try { window.sessionStorage.setItem('vrx.updateShown', u.latest); } catch (e) { /* not kept */ } }
+      }
       if (d.prefs && d.prefs.theme && Date.now() > themeHeldUntil && d.prefs.theme !== theme) applyTheme(d.prefs.theme);
       ok = true; failSince = 0;
     } catch (e) {
@@ -67,6 +74,22 @@
       if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
       return d;
     },
+    // Updates (app/update.js): the window in the top bar, File › Check for Updates, Update Now.
+    updateOpen() { return updOpen; },
+    showUpdate() { updOpen = true; emit(); },
+    hideUpdate() { const u = state.update; if (u && (u.status === 'downloading' || u.status === 'installing' || u.status === 'restarting')) return; updOpen = false; emit(); },
+    async updateCheck() {
+      updOpen = true;
+      if (state.update) state.update = Object.assign({}, state.update, { status: 'checking', error: '' });
+      emit();
+      try { state.update = await api('/api/update/check', 'POST', {}); } catch (e) { state.update = Object.assign({}, state.update || {}, { status: 'idle', error: 'Couldn’t check for updates: ' + e.message }); }
+      emit();
+    },
+    async updateInstall() {
+      try { await api('/api/update/install', 'POST', {}); } catch (e) { /* the window shows the server's error */ }
+      await poll();
+    },
+    async updateOpenPage() { await api('/api/update/open', 'POST', {}).catch(() => {}); },
     theme() { return theme; },
     setTheme(t) {
       applyTheme(t); themeHeldUntil = Date.now() + 3000; emit();
@@ -80,7 +103,7 @@
   };
   window.GuiBridgeLink = link;
   // For the app's menus (View › Daylight Mode).
-  window.VRXEditorUI = { toggleTheme: () => link.setTheme(theme === 'light' ? 'dark' : 'light'), setTheme: (t) => link.setTheme(t) };
+  window.VRXEditorUI = { toggleTheme: () => link.setTheme(theme === 'light' ? 'dark' : 'light'), setTheme: (t) => link.setTheme(t), checkUpdates: () => link.updateCheck() };
   poll();
   setInterval(poll, 1000);
 })();

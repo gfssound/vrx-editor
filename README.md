@@ -45,15 +45,27 @@ VRX Editor never contains Zaxcom firmware: you download it from Zaxcom.
 
 ## Making a release
 
-1. Change the version in `app/package.json` and add a `## <version>` section to `RELEASE_NOTES.md`.
-2. Commit and push to `main`.
+Every push to `main` is a release: `.github/workflows/release.yml` gives it the next version number (one more than the
+newest release, or `app/package.json`'s version if that's higher, so change package.json only for a bigger step like
+0.2.0), builds every download on GitHub's own machines, starts each one with simulated units to check it, and publishes
+"VRX Editor <version>" only if every platform passed. Release notes come from that version's section of
+`RELEASE_NOTES.md`, or else from the first lines of the commit messages since the last release, so write those for users.
 
-`.github/workflows/release.yml` then builds every download on GitHub's own machines, starts each one with simulated
-units to check it, and puts them on the Releases page as "VRX Editor &lt;version&gt;". To rebuild one download, use
-Actions › Release › Run workflow and pick `mac`, `windows` or `linux` (`none` just rewrites the release notes).
+## Updates
 
-The downloads aren't signed with an Apple Developer ID or a Microsoft certificate, which is why macOS and Windows ask
-once before the first start.
+Installed copies (0.1.5 and newer) update themselves, after Card Pull's updater (`app/update.js`):
+- Every build has a stamp, `build.json` (`version`, `commit`, `kind`), written by the build scripts.
+- About 3 s after it starts, and from File › Check for Updates, the app asks GitHub for the newest release
+  (`api.github.com/repos/gfssound/vrx-editor/releases/latest`, no sign-in). A higher version opens the update window
+  (once per session) with What's new: the notes of every release newer than this copy.
+- Update Now downloads this computer's file from that release (`…-macOS-AppleSilicon.zip`, `…-macOS-Intel.zip`,
+  `…-Windows.zip` or `…-x86_64.AppImage`), starts a small helper that outlives the app, and closes the app. The helper
+  waits for it to quit, swaps the files (the old copy is put back if that fails) and opens the new copy. Settings and
+  presets are kept outside the app's files.
+- It waits while a write or a firmware copy is running. When a copy can't replace itself (a Mac app opened outside
+  Applications, a folder it can't write to, a Linux copy that isn't the AppImage) it opens the download page instead.
+- Tests: `node test/update_test.js` (a stand-in GitHub and this computer's real helper on a stand-in app; runs on Mac,
+  Windows and Linux), `python3 test/update_ui_test.py` (the whole update in a browser, Linux).
 
 ## How it's built
 
@@ -77,4 +89,4 @@ test/           trace_test.js (protocol against captured frames), windows_ports_
 - **Windows and Linux:** Electron 33 runs the server as plain Node and shows the page in its own window, like Nova Relay.
 
 Tests: `node test/trace_test.js test/traces/trace-1.txt`, `node test/trace_test.js test/traces/trace-2.txt 2`,
-`node test/windows_ports_test.js`, `node test/firmware_test.js`, `node test/smoke.js --server app` (all run by `.github/workflows/tests.yml` on Linux, Mac and Windows).
+`node test/windows_ports_test.js`, `node test/firmware_test.js`, `node test/update_test.js`, `node test/smoke.js --server app` (all run by `.github/workflows/tests.yml` on Linux, Mac and Windows).

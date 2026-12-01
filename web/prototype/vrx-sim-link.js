@@ -112,7 +112,18 @@
   function note(text, kind) { events.unshift({ t: new Date().toTimeString().slice(0, 8), text: text, kind: kind || 'info' }); events.length = Math.min(events.length, 40); }
   function view(x) { return Date.now() < x.reading ? { uuid: x.model.uuid, port: x.model.port, usb: x.model.usb, info: '', error: '', needsRead: true } : clone(x.model); }
   var state = { vrx: { vrxs: [] }, presets: presets, info: { version: '0.1.4 prototype', simulate: true, usb: [] }, portErrors: [], prefs: {} };
-  var theme = 'dark';
+  var theme = 'dark', updOpen = false;
+  // Updates, simulated: what GitHub would say. The Simulator strip picks the case.
+  var updCase = 'none';
+  var NOTES = [{ version: '0.1.6', lines: ['Write to All and Write to Selected.', 'Daylight mode (top bar, or View › Daylight Mode).'] }, { version: '0.1.5', lines: ['Firmware tab: install VRX firmware (.uf2) from Zaxcom.', 'New app icon.'] }];
+  state.update = { current: '0.1.4', latest: '0.1.4', available: false, notes: [], status: 'idle', progress: 0, error: '', manual: false, canInstall: true, whyNot: '' };
+  function setUpdCase(c) {
+    updCase = c;
+    var u = state.update;
+    if (c === 'none') Object.assign(u, { latest: u.current, available: false, notes: [], canInstall: true, whyNot: '', error: '' });
+    else Object.assign(u, { latest: '0.1.6', available: true, notes: NOTES, error: '', canInstall: c !== 'cant', whyNot: c === 'cant' ? 'macOS is running VRX Editor from a temporary place (it was opened outside Applications). Move VRX Editor to your Applications folder, open it from there, and update again.' : '' });
+    if (c !== 'none') updOpen = true;
+  }
   function applyTheme(t) { theme = t === 'light' ? 'light' : 'dark'; try { document.documentElement.setAttribute('data-theme', theme); } catch (e) { /* no page */ } }
   function refresh() {
     state.vrx = { vrxs: units.map(view) };
@@ -320,6 +331,24 @@
         })();
       });
     },
+    updateOpen: function () { return updOpen; },
+    showUpdate: function () { updOpen = true; emit(); },
+    hideUpdate: function () { var u = state.update; if (u.status === 'downloading' || u.status === 'restarting') return; updOpen = false; emit(); },
+    updateCheck: function () {
+      updOpen = true; state.update.status = 'checking'; state.update.manual = true; emit();
+      setTimeout(function () { state.update.status = 'idle'; note(state.update.available ? 'Update check: ' + state.update.latest + ' available' : 'Update check: up to date'); emit(); }, 900);
+    },
+    updateInstall: function () {
+      var u = state.update; if (!u.available) return;
+      u.status = 'downloading'; u.progress = 0; emit();
+      var t = setInterval(function () {
+        u.progress = Math.min(1, u.progress + 0.08); emit();
+        if (u.progress < 1) return;
+        clearInterval(t); u.status = 'restarting'; note('Update downloaded: the app closes, swaps itself and opens again'); emit();
+        setTimeout(function () { Object.assign(u, { current: u.latest, available: false, notes: [], status: 'idle', progress: 0 }); updOpen = false; updCase = 'none'; note('Restarted on ' + u.current, 'ok'); emit(); }, 2500);
+      }, 200);
+    },
+    updateOpenPage: function () { note('Opened the release page on GitHub in the web browser'); emit(); },
     theme: function () { return theme; },
     setTheme: function (t) { applyTheme(t); note(theme === 'light' ? 'Daylight mode' : 'Dark mode'); emit(); },
     // Simulator controls (the canvas's Simulator panel)
@@ -349,6 +378,8 @@
       setPortProblem: function (kind) { ports = kind && HINTS[kind] ? [kind] : []; note(kind ? 'Port problem: ' + kind : 'Port problem cleared', kind ? 'warn' : 'info'); emit(); },
       reset: function () { opts = { writes: 'confirm', ready: true }; opts2 = { fwResult: 'takes', afterCopy: 'restarts' }; ports = []; presets.presets = []; link.sim.setUnits(3); },
       // Firmware: what the simulated hardware does
+      updCase: function () { return updCase; },
+      setUpdCase: function (c) { setUpdCase(c); note(c === 'none' ? 'GitHub: no newer version' : 'GitHub: 0.1.6 is out' + (c === 'cant' ? ' (this copy can’t update itself)' : '')); emit(); },
       fwOptions: function () { return clone(opts2); },
       setAfterCopy: function (v) { opts2.afterCopy = v; note(v === 'restarts' ? 'After a copy: the VRX starts again by itself' : 'After a copy: the VRX needs a power cycle', 'info'); emit(); },
       setFwResult: function (v) { opts2.fwResult = v; note(v === 'takes' ? 'Firmware: the VRX takes the new firmware' : 'Firmware: the VRX keeps its old firmware', 'info'); emit(); },
@@ -391,5 +422,6 @@
   // Loaded once per page: an artboard that imports others shares one simulator with them.
   if (window.GuiBridgeLink && window.GuiBridgeLink.sim) return;
   window.GuiBridgeLink = link;
+  window.VRXEditorUI = { toggleTheme: function () { link.setTheme(theme === 'light' ? 'dark' : 'light'); }, checkUpdates: function () { link.updateCheck(); } };
   link.sim.setUnits(3);
 })();
