@@ -42,6 +42,7 @@ jobs:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.only == 'all' || inputs.only == 'mac' }}
     runs-on: macos-15
     strategy:
+      fail-fast: false
       matrix:
         arch: [arm64, x64]
     steps:

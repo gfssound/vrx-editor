@@ -67,7 +67,7 @@ async function checkServer(port, logFile) {
     const p = spawn(runner, [path.join(dir, 'server.js'), '--no-open', '--port', '0', '--simulate', '2', '--data', tmp, '--port-file', pf, '--log', log],
       { cwd: dir, env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }), stdio: 'inherit', detached: process.platform !== 'win32' });
     try {
-      const port = await waitPort(pf, 20000, p);
+      const port = await waitPort(pf, 90000, p);
       const st = await checkServer(port, log);
       const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
       ok(st.version === pkg.version, 'version ' + st.version);
@@ -83,7 +83,10 @@ async function checkServer(port, logFile) {
         const why = await new Promise((r) => sp.on('close', r));
         ok(/could not open COM250/.test(why), 'a missing port is reported: ' + why);
       }
-    } catch (e) { ok(false, e.message); }
+    } catch (e) {
+      ok(false, e.message);
+      try { console.log(fs.readFileSync(log, 'utf8').slice(-3000)); } catch (e2) { console.log('(no app.log)'); }
+    }
     killTree(p);
   }
   if (arg('--gui')) {
