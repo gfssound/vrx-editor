@@ -96,23 +96,40 @@ function run() {
         'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },
         'reloadPage:': { types: ['void', ['id']], implementation: function () { G.web.reload; } },
         'openInBrowser:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString(G.url)); } },
-        'showLogFolder:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.selectFileInFileViewerRootedAtPath(G.logPath, ''); } }
+        'showLogFolder:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.selectFileInFileViewerRootedAtPath(G.logPath, ''); } },
+        // The page switches its own colours; the menu just asks it to.
+        'toggleTheme:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()', null); } catch (e) { /* page not ready */ } } },
+        'showAbout:': { types: ['void', ['id']], implementation: function () {
+          var v = ''; try { v = JSON.parse(readText(G.res + '/app/package.json')).version; } catch (e) { /* unknown */ }
+          sa().displayAlert('VRX Editor ' + v, { message: 'For Zaxcom VRX receivers over USB · not made by Zaxcom.\nBy GFS Sound.\n\nSettings, presets and the log are in ~/Library/Application Support/VRX Editor.', buttons: ['OK'] });
+        } }
       }
     });
     G.helper = $.VRXEditorHelper.alloc.init;
     win.setDelegate(G.helper);
 
-    // View menu: Reload, Open in Web Browser, Show Log
+    // File menu: About; View menu: Daylight Mode, Reload, Open in Web Browser, Show Log
+    G.res = res;
     try {
       var bar = app.mainMenu;
       if (!bar.isNil()) {
-        var menu = $.NSMenu.alloc.initWithTitle('View');
+        var menu = null;
         var add = function (title, sel, key, mods) {
           var mi = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, sel, key);
           mi.setTarget(G.helper);
           if (mods) mi.setKeyEquivalentModifierMask(mods);
           menu.addItem(mi);
         };
+        var fileMenu = $.NSMenu.alloc.initWithTitle('File');
+        menu = fileMenu;
+        add('About VRX Editor', 'showAbout:', '');
+        var fileTop = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('File', null, '');
+        fileTop.setSubmenu(fileMenu);
+        bar.insertItemAtIndex(fileTop, Math.min(1, bar.numberOfItems));
+        G.fileMenu = fileMenu; G.fileTop = fileTop;
+        menu = $.NSMenu.alloc.initWithTitle('View');
+        add('Daylight Mode', 'toggleTheme:', 'l', (1 << 20) | (1 << 17));
+        menu.addItem($.NSMenuItem.separatorItem);
         add('Reload', 'reloadPage:', 'r');
         add('Open in Web Browser', 'openInBrowser:', 'b', (1 << 20) | (1 << 17));
         add('Show Log in Finder', 'showLogFolder:', '');

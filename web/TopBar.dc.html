@@ -10,14 +10,15 @@
 <helmet>
 <style>
 body{margin:0}
+/* daylight mode (tools/theme.py) */:root[data-theme="light"]{color-scheme:light;--c-0090b0:#007a96;--c-00a9cc:#0094b4;--c-00d2ff:#00809e;--c-0d0e10:#c3c8cf;--c-102a33:#dff6fd;--c-12351f:#e3f6ea;--c-15161a:#dfe2e7;--c-1a1b1d:#eef0f3;--c-1b1c1f:#f7f8fa;--c-1b2a20:#eaf7ef;--c-1c1e21:#dde1e6;--c-1d1f22:#ffffff;--c-222326:#ffffff;--c-24262a:#e3e6ea;--c-26282b:#ffffff;--c-2a1a1a:#fdeeee;--c-2a2c30:#e9ecef;--c-2f8f4e:#2f9e58;--c-33363b:#d5d9df;--c-33373d:#dfe3e8;--c-34373b:#f1f3f5;--c-34373c:#f7f8fa;--c-3a1414:#fde8e8;--c-3a3d44:#c9ced5;--c-3ddc6a:#1f9d4a;--c-3f7a52:#8fcca3;--c-45484d:#c3c8cf;--c-4a1717:#f9d6d6;--c-4a4f57:#ffffff;--c-50545a:#b9bfc7;--c-6b3434:#e8a5a5;--c-6b7077:#8a9099;--c-6f757e:#6b717a;--c-6fdc8f:#17803b;--c-7ee2a0:#17803b;--c-8a2b2b:#d97a7a;--c-8a6a1c:#d9b25c;--c-8d929a:#5b616a;--c-a6f0bd:#136b31;--c-b9bdc4:#4a5058;--c-bff3ff:#035466;--c-c9ccd1:#3a3f46;--c-d6d9de:#33373d;--c-d8ffe4:#0f5a29;--c-d9dce0:#2c3036;--c-e2e4e8:#1b1d21;--c-eceef1:#16181b;--c-f5b51c:#a86f00;--c-f5c55c:#8a5d00;--c-f5dfa6:#6b4a00;--c-ff4d4d:#d93030;--c-ff5a5a:#d93a3a;--c-ff5c5c:#e04848;--c-ff6b6b:#d64545;--c-ff8a8a:#b42323;--c-ffb3b3:#9e1f1f;--c-ffc4c4:#8f1d1d;--c-ffd9d9:#7a1a1a;--c-ffe7a8:#5c3f00;--c-ffffff:#111214;}/* end daylight mode */
 </style>
 </helmet>
-<div style="display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 0 16px; box-sizing: border-box; background: linear-gradient(180deg, #34373c 0%, #24262a 55%, #1c1e21 100%); border-bottom: 2px solid #0d0e10; flex-wrap: wrap; font-family: Rajdhani, Helvetica, Arial, sans-serif; color: #e2e4e8">
+<div style="display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 0 16px; box-sizing: border-box; background: linear-gradient(180deg, var(--c-34373c, #34373c) 0%, var(--c-24262a, #24262a) 55%, var(--c-1c1e21, #1c1e21) 100%); border-bottom: 2px solid var(--c-0d0e10, #0d0e10); flex-wrap: wrap; font-family: Rajdhani, Helvetica, Arial, sans-serif; color: var(--c-e2e4e8, #e2e4e8)">
 <span style="font-weight: 700; font-size: 20px; letter-spacing: 0.2em">VRX EDITOR</span>
-<span style="font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; color: #8d929a">For Zaxcom VRX receivers over USB · not made by Zaxcom</span>
-<sc-if value="{{sim}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 10px; border-radius: 999px; border: 1px solid #00a9cc; color: #00d2ff; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700">SIMULATED UNITS</span></sc-if>
-<sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><span role="alert" title="{{errTitle}}" style="padding: 3px 10px; border-radius: 6px; border: 1px solid #ff5a5a; background: rgba(255,90,90,0.12); color: #ffb3b3; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; max-width: 560px">{{errText}}</span></sc-if>
-<span style="margin-left: auto; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; color: #8d929a">{{ver}}</span>
+<sc-if value="{{sim}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 10px; border-radius: 999px; border: 1px solid var(--c-00a9cc, #00a9cc); color: var(--c-00d2ff, #00d2ff); font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700">SIMULATED UNITS</span></sc-if>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><span role="alert" title="{{errTitle}}" style="padding: 3px 10px; border-radius: 6px; border: 1px solid var(--c-ff5a5a, #ff5a5a); background: rgba(255,90,90,0.12); color: var(--c-ffb3b3, #ffb3b3); font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; max-width: 560px">{{errText}}</span></sc-if>
+<span style="margin-left: auto; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; color: var(--c-8d929a, #8d929a)">{{ver}}</span>
+<button type="button" onClick="{{toggleTheme}}" aria-pressed="{{isLight}}" aria-label="Daylight mode" title="{{themeTitle}}" style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-e2e4e8, #e2e4e8); cursor: pointer"><sc-if value="{{isLight}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if><sc-if value="{{isDark}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"></path></svg></sc-if></button>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"string","default":"VRX"},"$preview":{"width":1280,"height":64}}'>
@@ -31,7 +32,10 @@ class Component extends DCLogic {
   renderVals() {
     const i = (this.link && this.link.state.info) || {};
     const errs = (this.link && this.link.state.portErrors) || [];
-    return { sim: !!i.simulate, ver: i.version ? 'v' + i.version : '', hasErr: errs.length > 0, errText: errs.length ? errs[0].hint : '', errTitle: errs.map((e) => e.port + ': ' + e.error).join('\n') };
+    const light = !!(this.link && this.link.theme && this.link.theme() === 'light');
+    return { isLight: light, isDark: !light, themeTitle: light ? 'Switch to dark mode' : 'Switch to daylight mode',
+      toggleTheme: () => { if (this.link && this.link.setTheme) this.link.setTheme(light ? 'dark' : 'light'); },
+      sim: !!i.simulate, ver: i.version ? 'v' + i.version : '', hasErr: errs.length > 0, errText: errs.length ? errs[0].hint : '', errTitle: errs.map((e) => e.port + ': ' + e.error).join('\n') };
   }
 }
 </script>

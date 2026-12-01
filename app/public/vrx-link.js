@@ -4,7 +4,11 @@
  * and for the Firmware tab state.fw, fwCheck, fwNotes, fwInstall. */
 (function () {
   'use strict';
-  const state = { vrx: null, presets: null, info: null };
+  const state = { vrx: null, presets: null, info: null, prefs: {} };
+  // Daylight mode: the page's colours switch with data-theme on <html> (tools/theme.py); the choice is kept by the app.
+  let theme = 'dark', themeHeldUntil = 0;
+  function applyTheme(t) { theme = t === 'light' ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', theme); }
+  try { applyTheme(window.localStorage.getItem('vrx.theme') || 'dark'); } catch (e) { applyTheme('dark'); }
   const subs = new Set();
   let ok = false, failSince = 0;
   const emit = () => subs.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
@@ -23,6 +27,8 @@
       if (Date.now() > presetsHeldUntil) state.presets = d.presets;
       state.fw = d.fw || null;
       link.vrxCaps = d.caps;
+      state.prefs = d.prefs || {};
+      if (d.prefs && d.prefs.theme && Date.now() > themeHeldUntil && d.prefs.theme !== theme) applyTheme(d.prefs.theme);
       ok = true; failSince = 0;
     } catch (e) {
       if (!failSince) failSince = Date.now();
@@ -61,12 +67,20 @@
       if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
       return d;
     },
+    theme() { return theme; },
+    setTheme(t) {
+      applyTheme(t); themeHeldUntil = Date.now() + 3000; emit();
+      try { window.localStorage.setItem('vrx.theme', theme); } catch (e) { /* not kept */ }
+      api('/api/prefs', 'PUT', { theme }).catch(() => {});
+    },
     async vrxPresets(presets) {
       await api('/api/presets', 'PUT', { presets });
       state.presets = { presets: JSON.parse(JSON.stringify(presets)) }; presetsHeldUntil = Date.now() + 1500; emit();
     }
   };
   window.GuiBridgeLink = link;
+  // For the app's menus (View › Daylight Mode).
+  window.VRXEditorUI = { toggleTheme: () => link.setTheme(theme === 'light' ? 'dark' : 'light'), setTheme: (t) => link.setTheme(t) };
   poll();
   setInterval(poll, 1000);
 })();

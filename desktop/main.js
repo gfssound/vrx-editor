@@ -95,13 +95,25 @@ async function start() {
   await win.loadURL(url);
 }
 
+function showAbout() {
+  dialog.showMessageBox(win || undefined, {
+    type: 'info', title: 'About VRX Editor', message: 'VRX Editor ' + app.getVersion(),
+    detail: 'For Zaxcom VRX receivers over USB · not made by Zaxcom.\nBy GFS Sound.\n\nSettings, presets and the log are in:\n' + DATA,
+    icon: path.join(__dirname, 'icon.png'), buttons: ['OK']
+  });
+}
+// The page switches its own colours; the menu just asks it to.
+function toggleTheme() { if (win) win.webContents.executeJavaScript('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()').catch(() => {}); }
+
 Menu.setApplicationMenu(Menu.buildFromTemplate([
-  { label: 'VRX Editor', submenu: [
+  { label: 'File', submenu: [
+    { label: 'About VRX Editor', click: showAbout },
+    { type: 'separator' },
     { label: 'Open in Web Browser', accelerator: 'CmdOrCtrl+Shift+B', click: () => url && shell.openExternal(url) },
     { label: 'Show Log File', click: () => shell.showItemInFolder(LOG) },
     { type: 'separator' }, { role: 'quit' }] },
   { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
-  { label: 'View', submenu: [{ role: 'reload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
+  { label: 'View', submenu: [{ label: 'Daylight Mode', accelerator: 'CmdOrCtrl+Shift+L', click: toggleTheme }, { type: 'separator' }, { role: 'reload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' },
     { type: 'separator' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools' }] }
 ]));
 

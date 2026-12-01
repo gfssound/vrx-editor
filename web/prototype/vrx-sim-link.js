@@ -111,7 +111,9 @@
   function emit() { refresh(); subs.slice().forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
   function note(text, kind) { events.unshift({ t: new Date().toTimeString().slice(0, 8), text: text, kind: kind || 'info' }); events.length = Math.min(events.length, 40); }
   function view(x) { return Date.now() < x.reading ? { uuid: x.model.uuid, port: x.model.port, usb: x.model.usb, info: '', error: '', needsRead: true } : clone(x.model); }
-  var state = { vrx: { vrxs: [] }, presets: presets, info: { version: '0.1.3 prototype', simulate: true, usb: [] }, portErrors: [] };
+  var state = { vrx: { vrxs: [] }, presets: presets, info: { version: '0.1.4 prototype', simulate: true, usb: [] }, portErrors: [], prefs: {} };
+  var theme = 'dark';
+  function applyTheme(t) { theme = t === 'light' ? 'light' : 'dark'; try { document.documentElement.setAttribute('data-theme', theme); } catch (e) { /* no page */ } }
   function refresh() {
     state.vrx = { vrxs: units.map(view) };
     state.fw = { drives: fw.drives.map(function (d) { return { id: d.id, volume: d.volume, infoText: d.infoText, state: d.state, progress: d.progress, error: d.error, file: d.file, likely: d.likely }; }), results: fw.results.slice(0, 20), waiting: fw.pending.filter(function (p) { return Date.now() - p.at < 15 * 60000; }).length, copying: fw.drives.some(function (d) { return d.state === 'copying'; }) };
@@ -318,6 +320,8 @@
         })();
       });
     },
+    theme: function () { return theme; },
+    setTheme: function (t) { applyTheme(t); note(theme === 'light' ? 'Daylight mode' : 'Dark mode'); emit(); },
     // Simulator controls (the canvas's Simulator panel)
     sim: {
       events: function () { return events; },

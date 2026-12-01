@@ -167,6 +167,11 @@ if (opt.simulate) for (let k = 0; k < opt.simulate; k++) { const s = new SimPort
 rescan();
 setInterval(rescan, 2000);
 
+// ---------- preferences (daylight mode) ----------
+const PREFS = path.join(DATA, 'prefs.json');
+function loadPrefs() { try { return JSON.parse(fs.readFileSync(PREFS, 'utf8')); } catch (e) { return {}; } }
+function savePrefs(p) { fs.writeFileSync(PREFS + '.tmp', JSON.stringify(p)); fs.renameSync(PREFS + '.tmp', PREFS); }
+
 // ---------- presets ----------
 const PRESETS = path.join(DATA, 'presets.json');
 function loadPresets() { try { return JSON.parse(fs.readFileSync(PRESETS, 'utf8')); } catch (e) { return { presets: [] }; } }
@@ -212,6 +217,7 @@ function state() {
     vrx: { lastUpdateTime, vrxs: uuidList().map(([id, u]) => u.view(id)) },
     presets: loadPresets(),
     fw: FW.view(),
+    prefs: loadPrefs(),
     usb: lastScan.map((d) => ({ path: d.path, vendor: d.vendor, product: d.product, vrx: d.vrx })),
     portErrors: [...portErrors].map(([p, e]) => ({ port: p, error: e, hint: hint(e) }))
   };
@@ -232,6 +238,12 @@ const server = http.createServer(async (req, res) => {
       const data = await rawBody(req, 64 * 1024 * 1024);
       const r = await FW.install(url.searchParams.get('drive') || '', data, url.searchParams.get('name') || '');
       return send(res, 200, r);
+    }
+    if (url.pathname === '/api/prefs' && req.method === 'PUT') {
+      const b = await body(req), p = loadPrefs();
+      if (b.theme !== undefined) { if (b.theme !== 'light' && b.theme !== 'dark') return send(res, 400, { error: 'theme is light or dark' }); p.theme = b.theme; }
+      savePrefs(p);
+      return send(res, 200, { ok: true, prefs: p });
     }
     if (url.pathname === '/api/presets' && req.method === 'PUT') {
       const p = await body(req);

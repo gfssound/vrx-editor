@@ -17,7 +17,11 @@ S = {
     'TopBar': open(os.path.join(HERE, 'web', 'TopBar.dc.html'), encoding='utf-8').read(),
     'Firmware': open(os.path.join(WEB, 'Firmware.dc.html'), encoding='utf-8').read(),
 }
+import importlib.util
+_spec = importlib.util.spec_from_file_location('theme', os.path.join(HERE, 'tools', 'theme.py')); theme = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(theme)
 for k in S:
+    left = theme.unwrapped(S[k])
+    assert not left, k + ': colours without a daylight version (run tools/theme.py): ' + ', '.join(left)
     S[k] = re.sub(r'<link href="https://fonts\.googleapis\.com[^"]*" rel="stylesheet">\n?', '', S[k])
     assert 'googleapis' not in S[k], k
 # Standalone wording
@@ -40,6 +44,7 @@ open(os.path.join(PUB, 'index.html'), 'w', encoding='utf-8').write('''<!doctype 
 html,body{margin:0;background:#1a1b1d;color:#eceef1;font-family:Inter,Helvetica,Arial,"DejaVu Sans",sans-serif}
 #app{min-height:100vh}
 dc-host{display:contents}
+html[data-theme="light"],html[data-theme="light"] body{background:#eef0f3;color:#16181b}
 </style>
 <link rel="stylesheet" href="fonts.css">
 <link rel="icon" href="favicon.png">
