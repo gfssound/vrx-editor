@@ -20,6 +20,7 @@ jobs:
       - run: node test/trace_test.js test/traces/trace-1.txt
       - run: node test/trace_test.js test/traces/trace-2.txt 2
       - run: node test/windows_ports_test.js
+      - run: node test/firmware_test.js
       - run: node test/smoke.js --server app
       - name: Page is up to date with web/
         if: runner.os == 'Linux'

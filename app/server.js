@@ -14,6 +14,7 @@ const { execFile } = require('child_process');
 const V = require('./vrx');
 const { scan, SerialPort, serialLibrary } = require('./ports');
 const { SimPort } = require('./sim');
+const Firmware = require('./firmware');
 
 const VERSION = require('./package.json').version;
 
@@ -58,6 +59,7 @@ const units = new Map(); // dev path -> unit
 let lastUpdateTime = Date.now();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function touch() { lastUpdateTime = Date.now(); }
+const FW = Firmware.create((...a) => log(...a), () => touch());
 
 class Unit {
   constructor(dev, port, usb) {
@@ -68,6 +70,7 @@ class Unit {
     port.on('data', (b) => { if (opt.trace) log(this.tag(), 'rx', hex(b)); this.deframer.push(b); });
     port.on('close', (why) => {
       log(this.tag(), 'closed:', why); this.gone = true; units.delete(dev);
+      if (this.model) FW.unitGone(this.model.unitName);
       if (why !== 'unplugged') { retryAt.set(dev, Date.now() + 10000); portErrors.set(dev, why); } else portErrors.delete(dev);
       touch();
     });
@@ -85,6 +88,8 @@ class Unit {
       this.waiters.splice(0).forEach((w) => w(!m.error));
     } else if (f.cmd === 0x20) {
       this.info = f.payload.toString('latin1').replace(/\0.*$/s, '').trim();
+      // The first full read since this VRX (re)appeared: tells the firmware check what it's running now.
+      if (this.model && !this.infoSeen) { this.infoSeen = true; FW.unitSeen(this.model.unitSerialNum, this.model.unitName, this.info); }
     } else if (opt.trace) log(this.tag(), 'frame cmd', f.cmd.toString(16), 'addr', f.addr.toString(16), 'len', f.payload.length);
   }
   // Runs one job at a time on this port.
@@ -176,6 +181,14 @@ function body(req) {
     req.on('end', () => { try { resolve(s ? JSON.parse(s) : {}); } catch (e) { reject(new Error('bad JSON')); } });
   });
 }
+function rawBody(req, max) {
+  return new Promise((resolve, reject) => {
+    const parts = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > max) { reject(new Error('That file is too big to be VRX firmware.')); req.destroy(); } else parts.push(c); });
+    req.on('end', () => resolve(Buffer.concat(parts)));
+    req.on('error', reject);
+  });
+}
 function send(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
   res.end(JSON.stringify(obj));
@@ -198,6 +211,7 @@ function state() {
     version: VERSION, simulate: !!opt.simulate, caps: V.CAPS,
     vrx: { lastUpdateTime, vrxs: uuidList().map(([id, u]) => u.view(id)) },
     presets: loadPresets(),
+    fw: FW.view(),
     usb: lastScan.map((d) => ({ path: d.path, vendor: d.vendor, product: d.product, vrx: d.vrx })),
     portErrors: [...portErrors].map(([p, e]) => ({ port: p, error: e, hint: hint(e) }))
   };
@@ -213,6 +227,11 @@ const server = http.createServer(async (req, res) => {
       if (!hit) return send(res, 404, { error: 'That VRX is no longer connected.' });
       const r = await hit[1].write(want);
       return send(res, 200, Object.assign({ ok: true }, r));
+    }
+    if (url.pathname === '/api/firmware/install' && req.method === 'POST') {
+      const data = await rawBody(req, 64 * 1024 * 1024);
+      const r = await FW.install(url.searchParams.get('drive') || '', data, url.searchParams.get('name') || '');
+      return send(res, 200, r);
     }
     if (url.pathname === '/api/presets' && req.method === 'PUT') {
       const p = await body(req);

@@ -121,6 +121,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </sc-for>
 </div>
 </sc-if>
+<sc-if value="{{isFirmware}}" hint-placeholder-val="{{false}}">
+<dc-import name="Firmware" hint-size="100%,760px"></dc-import>
+</sc-if>
 </div>
 
 <sc-if value="{{dlgOpen}}" hint-placeholder-val="{{false}}">
@@ -501,8 +504,8 @@ class Component extends DCLogic {
     const tab = (id, label) => ({ label, on: st.tab === id, bg: st.tab === id ? 'linear-gradient(180deg, #4a4f57, #33373d)' : 'transparent', fg: st.tab === id ? '#ffffff' : '#c9ccd1', pick: () => this.setState({ tab: id }) });
 
     return Object.assign({
-      tabs: [tab('settings', 'SETTINGS'), tab('compare', 'COMPARE'), tab('units', 'UNIT NAMES')],
-      isSettings: st.tab === 'settings', isUnits: st.tab === 'units', isCompare: st.tab === 'compare', hasUnits: total > 0,
+      tabs: [tab('settings', 'SETTINGS'), tab('compare', 'COMPARE'), tab('units', 'UNIT NAMES'), tab('firmware', 'FIRMWARE')],
+      isSettings: st.tab === 'settings', isUnits: st.tab === 'units', isCompare: st.tab === 'compare', isFirmware: st.tab === 'firmware', hasUnits: total > 0,
       ...(() => {
         // Compare: one row per setting, one column per connected unit, plus what's in the editor.
         const NICE = { FM_ANALOG: 'FM ANALOG', BOOST_LOW: '+3', BOOST_HIGH: '+6', COMPANDER1: 'COMP 1', COMPANDER2: 'COMP 2', MED: 'MEDIUM' };

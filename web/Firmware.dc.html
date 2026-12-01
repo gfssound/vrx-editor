@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VRX firmware</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;family=Rajdhani:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1a1b1d}
+.fwbtn{transition:filter .08s ease,transform .08s ease}
+.fwbtn:hover:not(:disabled){filter:brightness(1.12)}
+.fwbtn:active:not(:disabled){filter:brightness(1.4);transform:scale(0.97)}
+.fwbtn:focus-visible,.fwchk:focus-visible,.fwsum:focus-visible{outline:2px solid #00d2ff;outline-offset:2px}
+.fwpick:focus-within{outline:2px solid #00d2ff;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.fwbtn:active:not(:disabled){transform:none}}
+</style>
+</helmet>
+<div style="margin: 12px 14px 14px; background: #222326; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 12px; color: #eceef1; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 14px">
+<div style="display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 0 2px"><h2 style="margin: 0; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.12em; color: #e2e4e8">FIRMWARE</h2><span style="font-size: 12px; color: #8d929a">Install VRX firmware from Zaxcom's website. VRX Editor checks the .uf2 file, copies it to each VRX in update mode, then reads the VRX again to confirm its new version.</span></div>
+
+<div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start">
+<div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+
+<section aria-labelledby="fw-s1" style="background: #1b1c1f; border: 1px solid #34373c; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<h3 id="fw-s1" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: #e2e4e8"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #33373d; color: #e2e4e8; display: flex; align-items: center; justify-content: center; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800">1</span>FIRMWARE FILE</h3>
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<label class="fwpick" style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid #00a9cc; background: linear-gradient(180deg, #0f4c5c, #0b3946); color: #dff8ff; font-weight: 700; font-size: 14px; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#dff8ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5V13h12V5.5H8L6.5 3.5H2z"></path></svg>Choose .uf2 file…<input type="file" accept=".uf2,.txt" multiple onChange="{{pickFile}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<span style="font-size: 12px; color: #8d929a; flex: 1 1 220px">From Zaxcom. Pick VRX_Release_Notes.txt along with it (⌘-click) to see what's new.</span>
+</div>
+<sc-if value="{{hasSamples}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px; border: 1px dashed #8a6a1c; border-radius: 6px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #f5b51c">PROTOTYPE SAMPLES</span>
+<sc-for list="{{samples}}" as="s" hint-placeholder-count="5"><button type="button" class="fwbtn" onClick="{{s.pick}}" style="min-height: 36px; padding: 0 10px; border-radius: 6px; border: 1px solid #45484d; background: #2a2c30; color: #d6d9de; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer">{{s.label}}</button></sc-for>
+</div></sc-if>
+<sc-if value="{{hasFile}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 6px; border: 1px solid {{fileBorder}}; background: {{fileBg}}">
+<div style="display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: {{fileIconBg}}; color: #000000; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">{{fileIcon}}</span><span style="font-family: JetBrains Mono, monospace; font-size: 13px; font-weight: 700; overflow-wrap: anywhere">{{fileName}}</span><span style="margin-left: auto; font-size: 12px; color: #8d929a; white-space: nowrap">{{fileSize}}</span></div>
+<span style="font-size: 13px; color: {{fileFg}}">{{fileText}}</span>
+<sc-if value="{{fileOk}}" hint-placeholder-val="{{true}}"><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; letter-spacing: 0.08em; color: #8d929a">VERSION (FROM FILE NAME)</span><span style="font-family: JetBrains Mono, monospace; color: #e2e4e8">{{fileVersion}}</span></div><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; letter-spacing: 0.08em; color: #8d929a">BLOCKS</span><span style="font-family: JetBrains Mono, monospace; color: #e2e4e8">{{fileBlocks}}</span></div><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; letter-spacing: 0.08em; color: #8d929a">BOARD FAMILY</span><span style="font-family: JetBrains Mono, monospace; color: #e2e4e8; overflow-wrap: anywhere">{{fileFamily}}</span></div></div></sc-if>
+<sc-if value="{{hasNotes}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding: 8px 10px; border-radius: 6px; background: #15161a"><span style="font-size: 10px; letter-spacing: 0.08em; color: #8d929a">WHAT'S NEW · {{notesHeading}}</span><sc-for list="{{notesLines}}" as="l" hint-placeholder-count="1"><span style="font-size: 13px; color: #e2e4e8">{{l.text}}</span></sc-for></div></sc-if>
+<sc-if value="{{notesMissing}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #8d929a">{{notesMissingText}}</span></sc-if>
+</div>
+</sc-if>
+</section>
+
+<section aria-labelledby="fw-s2" style="background: #1b1c1f; border: 1px solid #34373c; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<h3 id="fw-s2" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: #e2e4e8"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #33373d; color: #e2e4e8; display: flex; align-items: center; justify-content: center; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800">2</span>START A VRX IN UPDATE MODE</h3>
+<ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: #c9ccd1; font-size: 13px; line-height: 1.45">
+<li>Fresh batteries, and the VRX plugged into this computer with its USB cable.</li>
+<li>Turn the VRX off. Turn it on and, within 3 seconds, hold <strong style="color: #e2e4e8">A/B</strong> and <strong style="color: #e2e4e8">*</strong> together.</li>
+<li>It shows up in step 3. Your computer calls the drive <strong style="color: #e2e4e8">RPI-RP2</strong>: that's the name of the chip inside the VRX, and it can't be changed. Do this for as many VRXs as you like.</li>
+</ol>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 10px; letter-spacing: 0.08em; color: #8d929a">CONNECTED NORMALLY · FIRMWARE NOW</span>
+<sc-if value="{{noUnits}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #8d929a">No VRX connected normally.</span></sc-if>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{units}}" as="u" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-radius: 999px; background: #2a2c30; border: 1px solid #3a3d44; font-size: 12px"><span style="font-weight: 700; color: #e2e4e8">{{u.name}}</span><span style="font-family: JetBrains Mono, monospace; color: {{u.verColor}}">{{u.version}}</span></span></sc-for></div>
+</div>
+</section>
+</div>
+
+<div style="flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<section aria-labelledby="fw-s3" style="background: #1b1c1f; border: 1px solid #34373c; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<h3 id="fw-s3" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: #e2e4e8"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #33373d; color: #e2e4e8; display: flex; align-items: center; justify-content: center; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800">3</span>INSTALL</h3>
+<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: #c9ccd1; cursor: pointer"><input class="fwchk" type="checkbox" checked="{{auto}}" onChange="{{toggleAuto}}" style="width: 18px; height: 18px; accent-color: #00d2ff">Install on each VRX as it appears</label>
+</div>
+<sc-if value="{{noDrives}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 16px 14px; border-radius: 8px; border: 1px dashed #45484d; color: #8d929a; font-size: 14px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #45484d"></span>No VRX in update mode yet (step 2).</div></sc-if>
+<sc-for list="{{drives}}" as="d" hint-placeholder-count="1">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid {{d.border}}; background: #222326">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#c9ccd1" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="5" width="15" height="10" rx="2"></rect><path d="M6 12h2"></path></svg>
+<span style="display: flex; flex-direction: column; gap: 1px"><span style="font-weight: 700; color: #e2e4e8">{{d.title}}</span><span style="font-size: 12px; color: #8d929a">{{d.sub}}</span></span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+<sc-if value="{{d.ready}}" hint-placeholder-val="{{true}}"><button type="button" class="fwbtn" onClick="{{d.install}}" disabled="{{d.cant}}" title="{{d.cantWhy}}" style="min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid {{d.btnBorder}}; background: {{d.btnBg}}; color: {{d.btnFg}}; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer">{{d.btnText}}</button></sc-if>
+<sc-if value="{{d.copying}}" hint-placeholder-val="{{false}}"><span style="font-family: JetBrains Mono, monospace; font-size: 14px; font-weight: 700; color: #00d2ff">{{d.pctText}}</span></sc-if>
+</span>
+</div>
+<sc-if value="{{d.copying}}" hint-placeholder-val="{{false}}">
+<div role="progressbar" aria-label="Copying firmware" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{d.pct}}" style="height: 8px; border-radius: 4px; background: #15161a; overflow: hidden"><div style="height: 8px; width: {{d.pctText}}; background: linear-gradient(90deg, #0090b0, #00d2ff)"></div></div>
+<span style="font-size: 13px; font-weight: 600; color: #f5c55c">Copying {{d.file}}. Don't unplug the VRX or switch it off.</span>
+</sc-if>
+<sc-if value="{{d.cant}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #8d929a">{{d.cantWhy}}</span></sc-if>
+<details style="font-size: 12px; color: #8d929a"><summary class="fwsum" style="cursor: pointer; min-height: 24px">INFO_UF2.TXT on drive {{d.volume}}</summary><pre style="margin: 6px 0 0; padding: 8px; border-radius: 4px; background: #15161a; font-family: JetBrains Mono, monospace; font-size: 11px; color: #c9ccd1; white-space: pre-wrap">{{d.info}}</pre></details>
+</div>
+</sc-for>
+<sc-if value="{{waiting}}" hint-placeholder-val="{{false}}"><div role="status" style="display: flex; gap: 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid #c98a12; background: rgba(245,181,28,0.08); color: #f5dfa6; font-size: 13px; line-height: 1.45"><span aria-hidden="true" style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: #f5b51c; color: #000000; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">!</span><span><strong style="color: #ffe7a8">Copied. Waiting for the VRX to come back.</strong> The update drive disappears by itself when the copy is done, which is normal: ignore any warning that the disk wasn't ejected properly. If the VRX isn't back here within about 20 seconds, turn it off and on. VRX Editor then reads it and checks its firmware version below.</span></div></sc-if>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; border: 1px solid #ff5a5a; background: rgba(255,90,90,0.1); color: #ffc4c4; font-size: 13px; line-height: 1.45"><span style="flex: 1 1 auto">{{errText}}</span><button type="button" class="fwbtn" onClick="{{clearErr}}" style="flex: none; min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #6b3434; background: transparent; color: #ffc4c4; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; cursor: pointer">Dismiss</button></div></sc-if>
+</section>
+
+<section aria-labelledby="fw-s4" style="background: #1b1c1f; border: 1px solid #34373c; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<h3 id="fw-s4" style="margin: 0; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: #e2e4e8">RESULTS</h3>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #8d929a">Each VRX is listed here when it comes back after an install.</span></sc-if>
+<sc-for list="{{results}}" as="r" hint-placeholder-count="2"><div style="display: grid; grid-template-columns: 22px 48px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 10px; border-radius: 6px; background: #222326; font-size: 13px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 50%; background: {{r.iconBg}}; color: #000000; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">{{r.icon}}</span><span style="font-family: JetBrains Mono, monospace; font-size: 12px; color: #8d929a; padding-top: 2px">{{r.t}}</span><span style="display: flex; flex-direction: column; gap: 2px"><span><strong style="color: #e2e4e8">{{r.name}}</strong> <span style="color: #8d929a">sn{{r.serial}}</span></span><span style="color: {{r.fg}}">{{r.text}}</span></span></div></sc-for>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.link = (typeof window !== 'undefined' && window.GuiBridgeLink) || null;
+    this.state = { file: null, auto: false, err: '', started: {}, notesText: '', notesName: '' };
+    if (this.link) this._unsub = this.link.subscribe(() => { this.autoInstall(); this.forceUpdate(); });
+  }
+  componentWillUnmount() { if (this._unsub) this._unsub(); }
+  setFile(name, bytes) {
+    const check = this.link.fwCheck(bytes, name);
+    this.setState({ file: { name, bytes, check }, err: '' }, () => this.autoInstall());
+  }
+  install(id) {
+    const f = this.state.file;
+    if (!f || !f.check.ok) return;
+    this.setState({ err: '', started: Object.assign({}, this.state.started, { [id]: true }) });
+    this.link.fwInstall(id, f.bytes, f.name).catch((e) => this.setState({ err: e.message }));
+  }
+  // With "Install on each VRX as it appears" on, every new drive gets the checked file once.
+  autoInstall() {
+    const f = this.state.file, fw = this.link && this.link.state.fw;
+    if (!this.state.auto || !f || !f.check.ok || !fw) return;
+    fw.drives.forEach((d) => { if (d.state === 'ready' && !this.state.started[d.id]) this.install(d.id); });
+  }
+  renderVals() {
+    const L = this.link, st = this.state;
+    const fw = (L && L.state.fw) || { drives: [], results: [], waiting: 0, copying: false };
+    const f = st.file, ok = !!(f && f.check.ok);
+    const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+    const vrxs = ((L && L.state.vrx && L.state.vrx.vrxs) || []);
+    const newest = f && f.check.ok ? f.check.version : '';
+    const units = vrxs.map((u) => {
+      const v = u.needsRead ? 'reading…' : ((String(u.info || '').match(/^VRX\s+(\S+)/) || [])[1] || '?');
+      return { name: u.needsRead ? u.uuid : u.unitName, version: v, verColor: newest && v === newest ? '#7ee2a0' : '#c9ccd1' };
+    });
+    const drives = fw.drives.map((d) => {
+      const cantWhy = !f ? 'Choose a firmware file in step 1 first.' : !ok ? 'The firmware file didn’t pass its check (step 1).' : '';
+      const pct = Math.round((d.progress || 0) * 100);
+      return {
+        volume: d.volume, info: d.infoText, file: d.file,
+        title: d.likely ? 'VRX in update mode (probably ' + d.likely + ')' : 'VRX in update mode',
+        sub: d.likely ? 'Drive ' + d.volume + ' appeared just after ' + d.likely + ' left the list.' : 'Drive ' + d.volume + '. Any Raspberry Pi RP2040 board looks the same: make sure it’s the VRX.',
+        ready: d.state === 'ready', copying: d.state === 'copying', pct, pctText: pct + '%',
+        cant: d.state === 'ready' && !!cantWhy, cantWhy,
+        btnText: ok ? 'INSTALL ' + (f.check.version || 'FIRMWARE') : 'INSTALL',
+        btnBg: cantWhy ? '#2a2c30' : 'linear-gradient(180deg, #1f8a45, #15602f)', btnBorder: cantWhy ? '#3a3d44' : '#3ddc6a', btnFg: cantWhy ? '#6f757e' : '#ffffff',
+        border: d.state === 'copying' ? '#00a9cc' : '#3a3d44',
+        install: () => this.install(d.id)
+      };
+    });
+    const SAMPLES = [['good', 'Good file'], ['damaged', 'Damaged block'], ['incomplete', 'Incomplete download'], ['wrongchip', 'Wrong chip'], ['notuf2', 'Not a .uf2']];
+    return {
+      hasSamples: !!(L && L.fwSample),
+      samples: SAMPLES.map(([k, label]) => ({ label, pick: () => { const s = L && L.fwSample(k); if (s) this.setFile(s.name, s.bytes); } })),
+      pickFile: (e) => {
+        const files = Array.from((e.target.files) || []);
+        e.target.value = '';
+        if (!L) return;
+        const fwFile = files.find((x) => /\.uf2$/i.test(x.name)) || files.find((x) => !/\.txt$/i.test(x.name));
+        const notes = files.find((x) => /\.txt$/i.test(x.name));
+        if (notes) notes.text().then((t) => this.setState({ notesText: t, notesName: notes.name })).catch(() => {});
+        else if (fwFile) this.setState({ notesText: '', notesName: '' });
+        if (fwFile) fwFile.arrayBuffer().then((buf) => this.setFile(fwFile.name, buf)).catch(() => this.setState({ err: 'Couldn’t read ' + fwFile.name + '.' }));
+      },
+      hasFile: !!f,
+      fileName: f ? f.name : '', fileSize: f ? kb(f.check.size) : '',
+      fileOk: ok,
+      fileText: !f ? '' : ok ? 'Checked: all ' + f.check.blocks + ' blocks present and intact (' + kb(f.check.payload) + ' of firmware).' : f.check.problem,
+      fileVersion: ok ? (f.check.version || 'not in the name') : '', fileBlocks: ok ? String(f.check.blocks) : '', fileFamily: ok ? f.check.families.join(', ') : '',
+      fileBorder: ok ? '#2f8f4e' : '#ff5a5a', fileBg: ok ? 'rgba(61,220,106,0.06)' : 'rgba(255,90,90,0.08)', fileFg: ok ? '#a6f0bd' : '#ffc4c4',
+      fileIcon: ok ? '✓' : '!', fileIconBg: ok ? '#3ddc6a' : '#ff5c5c',
+      ...(() => {
+        const n = ok && st.notesText ? L.fwNotes(st.notesText, f.check.version) : null;
+        return {
+          hasNotes: !!n, notesHeading: n ? n.heading : '', notesLines: n ? n.lines.map((t) => ({ text: t })) : [],
+          notesMissing: ok && !!st.notesText && !n,
+          notesMissingText: ok && st.notesText && !n ? (f.check.version ? st.notesName + ' has no entry for ' + f.check.version + '.' : 'The file name has no version, so the release notes can’t be matched.') : ''
+        };
+      })(),
+      units, noUnits: units.length === 0,
+      auto: st.auto, toggleAuto: (e) => this.setState({ auto: e.target.checked }, () => this.autoInstall()),
+      drives, noDrives: drives.length === 0,
+      waiting: fw.waiting > 0 && !fw.copying,
+      hasErr: !!st.err, errText: st.err, clearErr: () => this.setState({ err: '' }),
+      results: fw.results.map((r) => ({ t: r.t, name: r.name, serial: r.serial, text: r.text, icon: r.ok ? '✓' : '!', iconBg: r.ok ? '#3ddc6a' : '#ff5c5c', fg: r.ok ? '#a6f0bd' : '#ffc4c4' })),
+      noResults: fw.results.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

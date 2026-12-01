@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- VRX Editor app icon: three receivers set up in one go ("Batch Tune", idea 7). macOS layout: 824 px tile on 1024. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d43"/><stop offset="1" stop-color="#141518"/></linearGradient>
+    <linearGradient id="b1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#555a63"/><stop offset="1" stop-color="#3a3e45"/></linearGradient>
+    <linearGradient id="b2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#666b75"/><stop offset="1" stop-color="#474b53"/></linearGradient>
+    <linearGradient id="b3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a808b"/><stop offset="1" stop-color="#565b64"/></linearGradient>
+    <linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00a6c9"/><stop offset="1" stop-color="#007a96"/></linearGradient>
+    <linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1ec4ec"/><stop offset="1" stop-color="#0098bd"/></linearGradient>
+    <linearGradient id="s3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fe6ff"/><stop offset="1" stop-color="#00c2ee"/></linearGradient>
+    <filter id="sh" filterUnits="userSpaceOnUse" x="-10" y="-10" width="148" height="148"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.5"/></filter>
+    <clipPath id="tileclip"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <rect x="103" y="103" width="818" height="818" rx="182" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="6"/>
+  <g clip-path="url(#tileclip)"><g transform="translate(100 100) scale(6.4375) translate(0 3)">
+    <!-- back receiver -->
+    <g filter="url(#sh)">
+      <path d="M44.5 52 V37" stroke="#7d838d" stroke-width="3.6" stroke-linecap="round"/>
+      <rect x="21" y="52" width="31" height="51" rx="7" fill="url(#b1)"/>
+      <rect x="26" y="59" width="21" height="12.5" rx="3" fill="url(#s1)"/>
+      <circle cx="29" cy="94" r="2.4" fill="#2b2e33"/>
+    </g>
+    <!-- middle receiver -->
+    <g filter="url(#sh)">
+      <path d="M71.5 42 V27" stroke="#8d939d" stroke-width="3.6" stroke-linecap="round"/>
+      <rect x="48" y="42" width="31" height="51" rx="7" fill="url(#b2)"/>
+      <rect x="53" y="49" width="21" height="12.5" rx="3" fill="url(#s2)"/>
+      <circle cx="56" cy="84" r="2.4" fill="#2b2e33"/>
+    </g>
+    <!-- front receiver, its LED lit -->
+    <g filter="url(#sh)">
+      <path d="M98.5 32 V17" stroke="#a3a9b2" stroke-width="3.6" stroke-linecap="round"/>
+      <rect x="75" y="32" width="31" height="51" rx="7" fill="url(#b3)"/>
+      <rect x="80" y="39" width="21" height="12.5" rx="3" fill="url(#s3)"/>
+      <rect x="80.6" y="39.6" width="19.8" height="4" rx="2" fill="#ffffff" fill-opacity="0.25"/>
+      <circle cx="83" cy="74" r="2.6" fill="#3ddc6a"/>
+    </g>
+  </g></g>
+</svg>

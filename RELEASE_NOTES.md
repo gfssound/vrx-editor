@@ -2,6 +2,16 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`.
 
+## 0.1.4
+- **New: Firmware tab.** Install VRX firmware from Zaxcom (the .uf2 file) on one VRX or several:
+  1. Choose the .uf2 file. VRX Editor checks it straight away: every block present and undamaged, made for the VRX's chip (Raspberry Pi RP2040), and the version from its name (VRX-414.uf2 = 4.14). Pick Zaxcom's VRX_Release_Notes.txt with it to see what's new in that version.
+  2. Start the VRX in update mode: turn it on holding A/B and * within 3 seconds. Your computer shows it as a drive called RPI-RP2 (the chip's own name; it can't be changed).
+  3. Install. VRX Editor copies the file to that drive only, with progress. The drive disappears by itself when it's done (ignore any "not ejected properly" warning).
+  4. When the VRX is back, VRX Editor reads it and shows "Updated: 4.12 → 4.14", or says the update didn't take.
+  "Install on each VRX as it appears" does a whole box of VRXs one after another. On a Mac, the first install asks to let VRX Editor use removable volumes: allow it.
+- **New app icon:** three receivers in a row.
+- Every VRX's firmware version is shown on the Firmware tab.
+
 ## 0.1.3
 - First release on GitHub, with ready-made downloads for Mac (Apple Silicon and Intel), Windows and Linux.
 - **New: Windows version** (Windows 10/11, 64-bit): its own window, nothing to install. VRX units are found by the name they report over USB; app.log lists every COM port seen, and `--serial COM5` picks one by hand.

@@ -15,6 +15,7 @@ os.makedirs(PUB)
 S = {
     'New-VRX': open(os.path.join(WEB, 'New-VRX.dc.html'), encoding='utf-8').read(),
     'TopBar': open(os.path.join(HERE, 'web', 'TopBar.dc.html'), encoding='utf-8').read(),
+    'Firmware': open(os.path.join(WEB, 'Firmware.dc.html'), encoding='utf-8').read(),
 }
 for k in S:
     S[k] = re.sub(r'<link href="https://fonts\.googleapis\.com[^"]*" rel="stylesheet">\n?', '', S[k])
@@ -25,6 +26,7 @@ shutil.copytree(os.path.join(WEB, 'fonts'), os.path.join(PUB, 'fonts'))
 shutil.copy(os.path.join(WEB, 'fonts.css'), PUB)
 shutil.copy(os.path.join(WEB, 'dc-player.js'), PUB)
 shutil.copy(os.path.join(HERE, 'web', 'vrx-link.js'), PUB)
+shutil.copy(os.path.join(HERE, 'app', 'uf2.js'), PUB)  # the same file check the server uses
 shutil.copy(os.path.join(HERE, 'web', 'favicon.png'), PUB)
 open(os.path.join(PUB, 'sources.js'), 'w', encoding='utf-8').write(
     'window.DC_SOURCES = ' + json.dumps(S, ensure_ascii=False).replace('</', '<\\/') + ';\n')
@@ -42,6 +44,7 @@ dc-host{display:contents}
 <link rel="stylesheet" href="fonts.css">
 <link rel="icon" href="favicon.png">
 <script src="dc-player.js"></script>
+<script src="uf2.js"></script>
 <script src="vrx-link.js"></script>
 <script src="sources.js"></script>
 </head>

@@ -1,6 +1,7 @@
 /* vrx-link.js: VRX Editor's stand-in for the GuiBridge link, so the same VRX page runs against
  * the local USB server (server.js) instead of the bridge. Same calls the page uses:
- * state.vrx / state.presets, subscribe, connected, vrxWrite, vrxWaitFor, vrxPresets, plus vrxCaps. */
+ * state.vrx / state.presets, subscribe, connected, vrxWrite, vrxWaitFor, vrxPresets, plus vrxCaps,
+ * and for the Firmware tab state.fw, fwCheck, fwNotes, fwInstall. */
 (function () {
   'use strict';
   const state = { vrx: null, presets: null, info: null };
@@ -20,6 +21,7 @@
       const d = await api('/api/state');
       state.vrx = d.vrx; state.portErrors = d.portErrors || []; state.info = { version: d.version, simulate: d.simulate, usb: d.usb };
       if (Date.now() > presetsHeldUntil) state.presets = d.presets;
+      state.fw = d.fw || null;
       link.vrxCaps = d.caps;
       ok = true; failSince = 0;
     } catch (e) {
@@ -47,6 +49,17 @@
         await sleep(500); await poll();
       }
       return false;
+    },
+    // Firmware: the check runs here at once (uf2.js); the server checks again and copies the file to the VRX.
+    fwCheck(buf, name) { return window.VRXUF2.parse(buf, name); },
+    fwNotes(text, version) { return window.VRXUF2.notesFor(text, version); },
+    async fwInstall(driveId, buf, name) {
+      const q = '?drive=' + encodeURIComponent(driveId) + '&name=' + encodeURIComponent(name);
+      const r = await fetch('/api/firmware/install' + q, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: buf });
+      const d = await r.json().catch(() => ({}));
+      await poll();
+      if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+      return d;
     },
     async vrxPresets(presets) {
       await api('/api/presets', 'PUT', { presets });

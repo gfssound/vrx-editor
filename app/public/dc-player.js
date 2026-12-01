@@ -7,10 +7,11 @@
 
   class DCLogic {
     constructor(props) { this.props = props || {}; if (!this.state) this.state = {}; }
-    setState(patch) {
+    setState(patch, done) {
       const next = typeof patch === 'function' ? patch(this.state, this.props) : patch;
       this.state = Object.assign({}, this.state, next);
       if (this.__inst) this.__inst.schedule();
+      if (typeof done === 'function') Promise.resolve().then(done);
     }
     forceUpdate() { if (this.__inst) this.__inst.schedule(); }
   }

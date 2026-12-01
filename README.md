@@ -34,6 +34,15 @@ Nothing else needs installing: each download carries what it needs to run.
 | Windows | `%APPDATA%\VRX Editor` (VRX Editor › Show Log File) |
 | Linux | `~/.config/vrx-editor` |
 
+## Firmware updates
+
+The Firmware tab installs Zaxcom's VRX firmware (`VRX-<version>.uf2`, e.g. `VRX-414.uf2` = 4.14):
+choose the file, start the VRX in update mode (hold A/B and * within 3 s of turning it on), then Install.
+In update mode a VRX is its RP2040 chip's own boot drive, named `RPI-RP2` (INFO_UF2.TXT `Board-ID: RPI-RP2`);
+VRX Editor writes only to such a drive, and only a file that passed its check (all blocks present, RP2040 family).
+After the copy the chip restarts by itself; when the VRX is read again its reported version is compared with the file's.
+VRX Editor never contains Zaxcom firmware: you download it from Zaxcom.
+
 ## Making a release
 
 1. Change the version in `app/package.json` and add a `## <version>` section to `RELEASE_NOTES.md`.
@@ -49,8 +58,11 @@ once before the first start.
 ## How it's built
 
 ```
-app/            the editor: server.js (Node 18+), vrx.js (USB protocol), ports.js (finding VRX units), sim.js (simulated units), public/ (the page)
-web/            page sources; python3 tools/build_page.py rebuilds app/public from them
+app/            the editor: server.js (Node 18+), vrx.js (USB protocol), ports.js (finding VRX units), sim.js (simulated units),
+                firmware.js (update drives and copying), uf2.js (firmware file check, also used by the page), public/ (the page)
+web/            page sources (New-VRX, TopBar, Firmware); python3 tools/build_page.py rebuilds app/public from them
+                web/prototype/vrx-sim-link.js: simulated units and drives for the prototype canvas (not in the app)
+art/            the app icon's source (vrx-editor-icon.svg); mac/icon-1024.png is rendered from it
 mac/            Build VRX Editor.command (makes the .app and .dmg on any Mac) and window.js (the app's own window)
 desktop/main.js the window for Windows and the Linux AppImage (Electron)
 windows/        files that go next to the app in the Windows zip
@@ -65,4 +77,4 @@ test/           trace_test.js (protocol against captured frames), windows_ports_
 - **Windows and Linux:** Electron 33 runs the server as plain Node and shows the page in its own window, like Nova Relay.
 
 Tests: `node test/trace_test.js test/traces/trace-1.txt`, `node test/trace_test.js test/traces/trace-2.txt 2`,
-`node test/windows_ports_test.js`, `node test/smoke.js --server app` (all run by `.github/workflows/tests.yml` on Linux, Mac and Windows).
+`node test/windows_ports_test.js`, `node test/firmware_test.js`, `node test/smoke.js --server app` (all run by `.github/workflows/tests.yml` on Linux, Mac and Windows).
