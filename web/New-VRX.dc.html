@@ -614,7 +614,7 @@ class Component extends DCLogic {
       selRows: liveUnits.map((u, i) => ({ name: u.savedName, serial: u.serial, on: !!u.send, state: pending(u) ? 'different from the editor' : 'already matches the editor',
         border: u.send ? accent : 'var(--c-45484d, #45484d)', bg: u.send ? 'rgba(0,210,255,0.08)' : 'var(--c-2a2c30, #2a2c30)', toggle: () => setUnit(i, { send: !u.send }) })),
       selCount: n + ' of ' + total + ' selected', selNoneOn: n === 0, selBtnOpacity: n ? '1' : '0.45',
-      selBtn: !n ? 'WRITE' : n === total ? 'WRITE TO ALL ' + n : 'WRITE TO ' + n,
+      selBtn: 'WRITE',
       writeSel: () => { const ids = this.unitList().map((u, i) => (u.send ? i : -1)).filter((i) => i >= 0); if (!ids.length) return; this.setState({ sel: false }); doWrite(ids); },
       noUnits: !total, writeOff: !total, writeOpacity: total ? '1' : '0.45',
       connAnim: st.flashT === 'sent' ? fl : 'none',
@@ -626,7 +626,7 @@ class Component extends DCLogic {
       chgBg: nChg || dirty ? 'var(--c-3a1414, #3a1414)' : 'var(--c-1b2a20, #1b2a20)', chgFg: nChg || dirty ? 'var(--c-ff8a8a, #ff8a8a)' : 'var(--c-6fdc8f, #6fdc8f)', chgBorder: nChg || dirty ? 'var(--c-ff5c5c, #ff5c5c)' : 'var(--c-3f7a52, #3f7a52)',
       baseText: st.baseText, warn: st.warn,
       units, rows, groups,
-      writeLabel: !total ? 'NO VRX TO WRITE' : (total === 1 ? 'WRITE' : 'WRITE TO ALL ' + total) + (dirtyAll ? ' ●' : ''),
+      writeLabel: 'WRITE TO ALL',
       writeBg: dirtyAll ? 'var(--c-ff5c5c, #ff5c5c)' : 'var(--c-2a2c30, #2a2c30)', writeFg: dirtyAll ? 'var(--c-000000, #000000)' : 'var(--c-eceef1, #eceef1)', writeBorder: dirtyAll ? 'var(--c-ff5c5c, #ff5c5c)' : 'var(--c-6b7077, #6b7077)',
       ...(() => {
         const lp = PRESETS.find((p) => p.name === st.lastP);
