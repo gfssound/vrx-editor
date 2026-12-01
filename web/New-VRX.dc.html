@@ -40,14 +40,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <span role="status" style="margin-left: auto; font-size: 12px; font-weight: 600; color: #ff8a8a">{{warn}}</span>
 <button type="button" onClick="{{loadLast}}" disabled="{{lastOff}}" aria-label="{{lastAria}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; min-height: 40px; padding: 2px 14px; border-radius: 6px; border: 1px solid #00d2ff; background: #102a33; color: #bff3ff; font-family: Rajdhani, Helvetica, Arial, sans-serif; letter-spacing: 0.06em; opacity: {{lastOpacity}}; cursor: pointer"><span style="font-size: 15px; font-weight: 700">LOAD LAST PRESET</span><span style="font-size: 12px; font-weight: 600; color: #00d2ff; text-transform: uppercase">{{lastName}}</span></button>
 <button type="button" onClick="{{openPresets}}" style="min-height: 40px; padding: 0 14px; border-radius: 6px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; border: 1px solid #6b7077; background: #2a2c30; color: #eceef1">PRESETS</button>
-<button type="button" onClick="{{writeVrx}}" disabled="{{writeOff}}" style="opacity: {{writeOpacity}}; min-height: 40px; padding: 0 14px; border-radius: 6px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; min-width: 170px; border: 1px solid {{writeBorder}}; background: {{writeBg}}; color: {{writeFg}}">{{writeLabel}}</button>
+<button type="button" onClick="{{openSel}}" disabled="{{writeOff}}" aria-haspopup="dialog" style="opacity: {{writeOpacity}}; min-height: 40px; padding: 0 14px; border-radius: 6px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; border: 1px solid #00d2ff; background: #102a33; color: #bff3ff">WRITE TO SELECTED…</button>
+<button type="button" onClick="{{writeAll}}" disabled="{{writeOff}}" style="opacity: {{writeOpacity}}; min-height: 40px; padding: 0 14px; border-radius: 6px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer; min-width: 170px; border: 1px solid {{writeBorder}}; background: {{writeBg}}; color: {{writeFg}}">{{writeLabel}}</button>
 </div>
-<sc-if value="{{showSendTo}}" hint-placeholder-val="{{false}}"><div role="group" aria-label="Send to" style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 14px 10px; padding: 8px 10px; border-radius: 6px; background: #222326">
-<span style="font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.1em; color: #c9ccd1; margin-right: 4px">SEND TO</span>
-<button type="button" onClick="{{sendAll}}" aria-pressed="{{sendIsAll}}" style="min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid {{sendAllBorder}}; background: {{sendAllBg}}; color: {{sendAllFg}}; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; cursor: pointer">All</button>
-<sc-for list="{{sendChips}}" as="c" hint-placeholder-count="3"><button type="button" onClick="{{c.toggle}}" aria-pressed="{{c.on}}" title="{{c.title}}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid {{c.border}}; background: {{c.dotBg}}; color: #000000; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800">{{c.mark}}</span>{{c.label}}</button></sc-for>
-<span style="margin-left: auto; font-size: 12px; color: {{sendNoteColor}}">{{sendNote}}</span>
-</div></sc-if>
 <div style="display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 10px; padding: 0 14px 14px; align-items: stretch">
 <section aria-label="Channels" style="animation: {{panelAnim}}; background: #222326; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
 <div style="display: flex; align-items: baseline; gap: 10px; padding: 0 2px 4px"><h2 style="margin: 0; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.12em; color: #e2e4e8">CHANNELS</h2><span style="font-size: 12px; color: #8d929a">{{rangeText}}</span></div>
@@ -111,7 +106,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 
 <sc-if value="{{isUnits}}" hint-placeholder-val="{{false}}">
 <div style="margin: 12px 14px 14px; background: #222326; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 6px">
-<div style="display: flex; align-items: baseline; gap: 12px; padding: 0 2px 4px"><h2 style="margin: 0; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.12em; color: #e2e4e8">UNIT NAMES</h2><span style="font-size: 12px; color: #8d929a">Names are saved to each unit on their own. Untick a unit to skip it when writing settings. Load copies a unit's settings into the editor.</span></div>
+<div style="display: flex; align-items: baseline; gap: 12px; padding: 0 2px 4px"><h2 style="margin: 0; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.12em; color: #e2e4e8">UNIT NAMES</h2><span style="font-size: 12px; color: #8d929a">Names are saved to each unit on their own. The ticks are what Write to Selected starts with. Load copies a unit's settings into the editor.</span></div>
 <div aria-hidden="true" style="display: grid; grid-template-columns: 40px 60px minmax(0, 1fr) 110px 70px 190px 80px; gap: 10px; padding: 0 10px; font-size: 10px; letter-spacing: 0.08em; color: #8d929a"><span>SEND</span><span>UNIT</span><span>NAME</span><span></span><span>SERIAL</span><span>STATUS</span><span></span></div>
 <sc-if value="{{noUnits}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 18px 14px; border-radius: 8px; border: 1px dashed #ff5c5c; background: #2a1a1a; color: #ffb3b3; font-size: 15px; font-weight: 600"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #ff4d4d"></span>No VRX connected. Plug in a VRX and it will appear here.</div></sc-if>
 <sc-for list="{{units}}" as="u" hint-placeholder-count="3">
@@ -132,6 +127,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 </sc-if>
 </div>
 
+<sc-if value="{{selOpen}}" hint-placeholder-val="{{false}}">
+<div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Inter, Helvetica, Arial, sans-serif">
+<button type="button" onClick="{{closeSel}}" aria-label="Close" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); border: 0; cursor: pointer"></button>
+<div role="dialog" aria-modal="true" aria-label="Write to selected units" style="position: relative; width: 100%; max-width: 480px; background: #26282b; border: 1px solid #45484d; border-radius: 12px; box-shadow: 0 24px 48px rgba(0,0,0,0.6); color: #eceef1; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: linear-gradient(180deg, #34373c, #24262a); border-bottom: 1px solid #0d0e10">
+<span style="display: flex; flex-direction: column"><span style="font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 0.06em">WRITE TO SELECTED</span><span style="font-size: 12px; color: #b9bdc4">Tick the units that get these settings. The others keep their own.</span></span>
+<button type="button" onClick="{{closeSel}}" aria-label="Close" style="margin-left: auto; width: 40px; height: 40px; border-radius: 8px; border: 1px solid #45484d; background: #2a2c30; color: #eceef1; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px 18px; max-height: 50vh; overflow-y: auto">
+<div style="display: flex; align-items: center; gap: 8px; padding-bottom: 4px"><span style="font-size: 12px; color: #8d929a">{{selCount}}</span><span style="flex: 1"></span><button type="button" onClick="{{selAll}}" style="min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #45484d; background: #2a2c30; color: #eceef1; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer">Select all</button><button type="button" onClick="{{selNone}}" style="min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #45484d; background: #2a2c30; color: #eceef1; font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer">Clear</button></div>
+<sc-for list="{{selRows}}" as="r" hint-placeholder-count="3"><label style="display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border-radius: 8px; border: 1px solid {{r.border}}; background: {{r.bg}}; cursor: pointer"><input type="checkbox" checked="{{r.on}}" onChange="{{r.toggle}}" style="width: 20px; height: 20px; accent-color: #00d2ff; flex: none"><span style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-size: 15px; font-weight: 700; color: #eceef1">{{r.name}}</span><span style="font-size: 12px; color: #8d929a">sn {{r.serial}} · {{r.state}}</span></span></label></sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid #33363b">
+<span style="flex: 1"></span>
+<button type="button" onClick="{{closeSel}}" style="min-height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid #45484d; background: #2a2c30; color: #eceef1; font-weight: 700; font-family: inherit; cursor: pointer">Cancel</button>
+<button type="button" onClick="{{writeSel}}" disabled="{{selNoneOn}}" style="min-height: 42px; padding: 0 20px; border-radius: 8px; border: 0; background: #00d2ff; color: #000000; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.06em; opacity: {{selBtnOpacity}}; cursor: pointer">{{selBtn}}</button>
+</div>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{dlgOpen}}" hint-placeholder-val="{{false}}">
 <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; font-family: Inter, Helvetica, Arial, sans-serif">
 <button type="button" onClick="{{closeDlg}}" aria-label="Close" style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); border: 0; cursor: pointer"></button>
@@ -396,6 +411,7 @@ class Component extends DCLogic {
       + v.channels.reduce((a, c, i) => a + ['f', 'delay', 'voting', 'enable'].filter((k) => !d.channels[i] || c[k] !== d.channels[i][k]).length, 0)
       + bad.length;
     const dirty = nChg > 0 || targets.some(pending);
+    const dirtyAll = nChg > 0 || liveUnits.some(pending);
 
     const units = liveUnits.map((u, i) => {
       const p = pending(u), nm = u.name !== u.savedName, okName = nameOk(u.name);
@@ -516,6 +532,28 @@ class Component extends DCLogic {
       .map((p) => Object.assign(p, { ring: p.on ? accent : '#8d929a', dot: p.on ? accent : 'transparent', border: p.on ? accent : '#45484d', bg: p.on ? 'rgba(0,210,255,0.08)' : '#2a2c30' }));
     const tab = (id, label) => ({ label, on: st.tab === id, bg: st.tab === id ? 'linear-gradient(180deg, #4a4f57, #33373d)' : 'transparent', fg: st.tab === id ? '#ffffff' : '#c9ccd1', pick: () => this.setState({ tab: id }) });
 
+    // Write the editor to the units at these positions in unitList() (both Write buttons use this).
+    const doWrite = (ids) => {
+      const s = this.state, list = this.unitList();
+      if (!conn) return this.setState({ warn: 'No VRX connected.' });
+      if (s.wr) return;
+      if (!ids.length) return this.setState({ warn: 'Pick at least one VRX.' });
+      if (bad.length) return this.setState({ warn: 'Fix the invalid frequenc' + (bad.length > 1 ? 'ies' : 'y') + ' first (' + RG.text + ').' });
+      if (!hexOk) return this.setState({ warn: 'Encryption needs 6 hex digits before writing.' });
+      if (!delayOk) return this.setState({ warn: 'Delay must be 0–400 ms.' });
+      const off = s.edit.channels.findIndex((c) => !(c.f >= RG.lo && c.f <= RG.hi));
+      if (off >= 0) return this.setState({ warn: 'CH ' + (off + 1) + ' is ' + (s.edit.channels[off].f / 1000).toFixed(3) + ' MHz, outside ' + RG.text + '. Fix it first.' });
+      if (this.link) {
+        // Each unit also reports the band it accepts; check before sending anything.
+        for (const i of ids) {
+          const r = list[i].raw, lo = Math.min(Number(r.minFreq), Number(r.maxFreq)), hi = Math.max(Number(r.minFreq), Number(r.maxFreq)), n = r.channelCount || (r.channels || []).length || s.edit.channels.length;
+          const c = s.edit.channels.slice(0, n).findIndex((x) => lo && hi && (x.f < lo || x.f > hi));
+          if (c >= 0) return this.setState({ warn: list[i].savedName + ' accepts ' + (lo / 1000).toFixed(3) + '–' + (hi / 1000).toFixed(3) + ' MHz; CH ' + (c + 1) + ' is ' + (s.edit.channels[c].f / 1000).toFixed(3) + '. Change it, or leave that unit out with Write to Selected.' });
+        }
+        return this.startWriteLive(ids);
+      }
+      this.startWrite(ids);
+    };
     return Object.assign({
       tabs: [tab('settings', 'SETTINGS'), tab('compare', 'COMPARE'), tab('units', 'UNIT NAMES'), tab('firmware', 'FIRMWARE')],
       isSettings: st.tab === 'settings', isUnits: st.tab === 'units', isCompare: st.tab === 'compare', isFirmware: st.tab === 'firmware', hasUnits: total > 0,
@@ -567,9 +605,19 @@ class Component extends DCLogic {
       connText: (total ? total + ' VRX CONNECTED' : 'NO VRX CONNECTED') + (this.reading() ? ' · ' + this.reading() + ' READING' : ''),
       connAria: total ? total + ' VRX units connected. Open unit names' : 'No VRX connected',
       connDot: total ? '#3ddc6a' : '#ff4d4d', connBorder: total ? '#3f7a52' : '#ff5c5c', connBg: total ? '#1b2a20' : '#3a1414', connFg: total ? '#d8ffe4' : '#ffb3b3',
+      writeAll: () => doWrite(this.unitList().map((u, i) => i)),
+      openSel: () => { if (total) this.setState({ sel: true, warn: '' }); },
+      closeSel: () => this.setState({ sel: false }),
+      selOpen: !!st.sel && total > 0,
+      selAll: () => this.setAllSend(true), selNone: () => this.setAllSend(false),
+      selRows: liveUnits.map((u, i) => ({ name: u.savedName, serial: u.serial, on: !!u.send, state: pending(u) ? 'different from the editor' : 'already matches the editor',
+        border: u.send ? accent : '#45484d', bg: u.send ? 'rgba(0,210,255,0.08)' : '#2a2c30', toggle: () => setUnit(i, { send: !u.send }) })),
+      selCount: n + ' of ' + total + ' selected', selNoneOn: n === 0, selBtnOpacity: n ? '1' : '0.45',
+      selBtn: !n ? 'WRITE' : n === total ? 'WRITE TO ALL ' + n : 'WRITE TO ' + n,
+      writeSel: () => { const ids = this.unitList().map((u, i) => (u.send ? i : -1)).filter((i) => i >= 0); if (!ids.length) return; this.setState({ sel: false }); doWrite(ids); },
       noUnits: !total, writeOff: !total, writeOpacity: total ? '1' : '0.45',
       connAnim: st.flashT === 'sent' ? fl : 'none',
-      sendingText: !total ? (this.link && !this.link.connected('vrx') ? (this.link.waitText || 'Waiting for VRX data from the bridge…') : 'Plug in a VRX to read or write settings') : n === total ? 'Write sends to all ' + total : 'Write sends to ' + n + ' of ' + total + ' (see Send to)',
+      sendingText: !total ? (this.link && !this.link.connected('vrx') ? (this.link.waitText || 'Waiting for VRX data from the bridge…') : 'Plug in a VRX to read or write settings') : total === 1 ? 'Writes go to this VRX' : total + ' units: Write to All, or Write to Selected to pick some',
       sendingColor: total ? '#8d929a' : '#ffb3b3',
       goUnits: () => this.setState({ tab: 'units' }),
       panelAnim: st.flashT === 'loaded' || st.flashT === 'sent' ? fl : 'none',
@@ -577,42 +625,8 @@ class Component extends DCLogic {
       chgBg: nChg || dirty ? '#3a1414' : '#1b2a20', chgFg: nChg || dirty ? '#ff8a8a' : '#6fdc8f', chgBorder: nChg || dirty ? '#ff5c5c' : '#3f7a52',
       baseText: st.baseText, warn: st.warn,
       units, rows, groups,
-      showSendTo: total > 1,
-      sendIsAll: total > 0 && n === total,
-      sendAll: () => this.setAllSend(true),
-      sendAllBg: n === total ? '#102a33' : '#2a2c30', sendAllBorder: n === total ? accent : '#50545a', sendAllFg: n === total ? '#bff3ff' : '#c9ccd1',
-      sendChips: liveUnits.map((u, i) => ({
-        label: u.savedName, on: !!u.send, mark: u.send ? '✓' : '',
-        title: u.send ? 'Click to leave ' + u.savedName + ' out of the next write' : 'Click to include ' + u.savedName + ' in the next write',
-        bg: u.send ? '#102a33' : 'transparent', border: u.send ? accent : '#50545a', fg: u.send ? '#eceef1' : '#8d929a', dotBg: u.send ? accent : 'transparent',
-        toggle: () => setUnit(i, { send: !u.send })
-      })),
-      sendNote: !n ? 'Pick at least one unit' : n === total ? 'Every connected unit gets these settings' : 'Only ' + targets.map((u) => u.savedName).join(', ') + '. The others keep their own settings.',
-      sendNoteColor: !n ? '#ff8a8a' : '#8d929a',
-      writeLabel: !total ? 'NO VRX TO WRITE' : (n === total ? 'WRITE TO ALL ' + n : 'WRITE TO ' + n + ' OF ' + total) + (dirty ? ' ●' : ''),
-      writeBg: dirty ? '#ff5c5c' : '#2a2c30', writeFg: dirty ? '#000000' : '#eceef1', writeBorder: dirty ? '#ff5c5c' : '#6b7077',
-      writeVrx: () => {
-        const s = this.state, list = this.unitList();
-        if (!conn) return this.setState({ warn: 'No VRX connected.' });
-        if (s.wr) return;
-        if (!list.some((u) => u.send)) return this.setState({ warn: 'Tick at least one VRX under Unit names.' });
-        if (bad.length) return this.setState({ warn: 'Fix the invalid frequenc' + (bad.length > 1 ? 'ies' : 'y') + ' first (' + RG.text + ').' });
-        if (!hexOk) return this.setState({ warn: 'Encryption needs 6 hex digits before writing.' });
-        if (!delayOk) return this.setState({ warn: 'Delay must be 0–400 ms.' });
-        const off = s.edit.channels.findIndex((c) => !(c.f >= RG.lo && c.f <= RG.hi));
-        if (off >= 0) return this.setState({ warn: 'CH ' + (off + 1) + ' is ' + (s.edit.channels[off].f / 1000).toFixed(3) + ' MHz, outside ' + RG.text + '. Fix it first.' });
-        const ids = list.map((u, i) => (u.send ? i : -1)).filter((i) => i >= 0);
-        if (this.link) {
-          // Each unit also reports the band it accepts; check before sending anything.
-          for (const i of ids) {
-            const r = list[i].raw, lo = Math.min(Number(r.minFreq), Number(r.maxFreq)), hi = Math.max(Number(r.minFreq), Number(r.maxFreq)), n = r.channelCount || (r.channels || []).length || s.edit.channels.length;
-            const c = s.edit.channels.slice(0, n).findIndex((x) => lo && hi && (x.f < lo || x.f > hi));
-            if (c >= 0) return this.setState({ warn: list[i].savedName + ' accepts ' + (lo / 1000).toFixed(3) + '–' + (hi / 1000).toFixed(3) + ' MHz; CH ' + (c + 1) + ' is ' + (s.edit.channels[c].f / 1000).toFixed(3) + '. Change it, or untick that unit under Unit names.' });
-          }
-          return this.startWriteLive(ids);
-        }
-        this.startWrite(ids);
-      },
+      writeLabel: !total ? 'NO VRX TO WRITE' : (total === 1 ? 'WRITE' : 'WRITE TO ALL ' + total) + (dirtyAll ? ' ●' : ''),
+      writeBg: dirtyAll ? '#ff5c5c' : '#2a2c30', writeFg: dirtyAll ? '#000000' : '#eceef1', writeBorder: dirtyAll ? '#ff5c5c' : '#6b7077',
       ...(() => {
         const lp = PRESETS.find((p) => p.name === st.lastP);
         return {
