@@ -66,7 +66,7 @@ async def main():
                 ok(await pg.get_by_text("WHAT'S NEW").count() >= 1 and await pg.get_by_text('Fixed audio stopping', exact=False).count() >= 1, 'release notes entry shown')
             await pg.screenshot(path=os.path.join(HERE, '..', 'shots', 'firmware-ready.png'), full_page=True) if os.path.isdir(os.path.join(HERE, '..', 'shots')) else None
             await pg.get_by_role('button', name='INSTALL 4.14').click()
-            await pg.get_by_text('Copied. Waiting for the VRX to come back.').first.wait_for(timeout=60000)
+            await pg.get_by_text('Copied. The VRX is restarting with the new firmware.').first.wait_for(timeout=60000)
             ok(True, 'install finished; waiting for the VRX shown')
             landed = open(os.path.join(drive, os.path.basename(fw)), 'rb').read() == open(fw, 'rb').read()
             ok(landed, 'file on the drive matches byte for byte')

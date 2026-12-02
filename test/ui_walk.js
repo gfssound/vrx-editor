@@ -224,7 +224,7 @@
         {
           if (!inst) all('button').filter(function (b) { return /INSTALL/.test(b.textContent); }).forEach(function (b) { note('install button: "' + norm(b.textContent) + '" disabled=' + b.disabled + ' title="' + (b.title || '') + '"'); });
           if (!inst) note('firmware page: ' + norm(body()).split('(RP2040)').slice(1).join(' ').slice(0, 700));
-          if (click(inst, 'stand-in VRX in update mode, INSTALL 4.14 ready')) ok(await until(function () { return /Copied\. Waiting for the VRX to come back/.test(body()); }, 30000), 'firmware copied to the drive');
+          if (click(inst, 'stand-in VRX in update mode, INSTALL 4.14 ready')) ok(await until(function () { return /Copied\. The VRX is restarting with the new firmware/.test(body()); }, 30000), 'firmware copied to the drive');
         }
       }
     }

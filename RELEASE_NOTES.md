@@ -2,6 +2,9 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
+## 0.1.10
+- Firmware tab: after the copy, it now says the VRX is restarting with the new firmware and comes back by itself (checked with real VRXs through a USB hub). Turning a VRX off and on is only needed if it isn't back within a minute.
+
 ## 0.1.9
 - **Mac: a VRX plugged in through a USB hub is recognised straight away.** Before, its port was sometimes taken for the hub's (e.g. "GenesysLogic USB2.1 Hub") and the VRX only showed up a scan or more later.
 - Firmware tab: a VRX in update mode is shown as **VRX in Update Mode**.
