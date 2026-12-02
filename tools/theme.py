@@ -21,8 +21,8 @@ LIGHT = {
     # text
     '6f757e': '6b717a', '8d929a': '5b616a', 'b9bdc4': '4a5058', 'c9ccd1': '3a3f46', 'd6d9de': '33373d', 'd9dce0': '2c3036',
     'e2e4e8': '1b1d21', 'eceef1': '16181b', 'ffffff': '111214',
-    # accent blue: the same blue in both modes (Ferris, Dec 1); only the dark tint behind blue-outlined buttons lightens
-    '102a33': 'dff6fd', 'bff3ff': '035466',
+    # accent blue: "Ocean" in daylight mode (Ferris, Dec 1), with white text on it (--vx-on-accent below)
+    '00d2ff': '0091c2', '00a9cc': '007fae', '0090b0': '006f99', '102a33': 'dff6fd', 'bff3ff': '035466',
     # red
     'ff5c5c': 'e04848', 'ff4d4d': 'd93030', 'ff5a5a': 'd93a3a', 'ff6b6b': 'd64545', 'ff8a8a': 'b42323', 'ffb3b3': '9e1f1f',
     'ffc4c4': '8f1d1d', 'ffd9d9': '7a1a1a', '3a1414': 'fde8e8', '4a1717': 'f9d6d6', '2a1a1a': 'fdeeee', '6b3434': 'e8a5a5',
@@ -48,7 +48,7 @@ def wrap(text):
 
 def css():
     rules = ''.join('--c-%s:#%s;' % (k, v) for k, v in sorted(LIGHT.items()))
-    return ':root[data-theme="light"]{color-scheme:light;' + rules + '}'
+    return ':root[data-theme="light"]{color-scheme:light;--vx-on-accent:#ffffff;' + rules + '}'
 
 THEME_START, THEME_END = '/* daylight mode (tools/theme.py) */', '/* end daylight mode */'
 
