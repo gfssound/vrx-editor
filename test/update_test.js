@@ -135,6 +135,7 @@ const gh = http.createServer((req, res) => {
   let st = '';
   for (let i = 0; i < 300; i++) { try { st = fs.readFileSync(statusFile, 'utf8').trim(); } catch (e) { /* not yet */ } if (/^(done|failed)/.test(st)) break; await sleep(100); }
   ok(st === 'done', 'helper says: ' + st);
+  if (st !== 'done') { try { console.log('--- helper.log ---\n' + fs.readFileSync(path.join(data, 'update', 'helper.log'), 'utf8')); } catch (e) { console.log('(no helper.log)'); } try { console.log('--- files ---\n' + fs.readdirSync(path.join(data, 'update')).join('\n')); } catch (e) { /* none */ } }
   ok(check(), 'app swapped for the new version (' + KIND + ')');
   ok(U.lastResult() === 'done', 'next start can read the result');
 

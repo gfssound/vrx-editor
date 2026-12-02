@@ -250,27 +250,32 @@ function create(opts) {
       Object.assign(st, { status: 'installing', progress: 1 }); touch();
       const pids = (opts.waitPids || [appPid, process.pid]).filter(Boolean).join(' ');
       const noLaunch = launch === false ? ['--no-launch'] : [];
+      // The helper's own output goes to update/helper.log (kept for a problem report).
+      const out = fs.openSync(path.join(dir, 'helper.log'), 'a');
+      const io = ['ignore', out, out];
       let child;
       if (here.kind.startsWith('mac')) {
         const h = path.join(dir, 'install.sh');
         fs.writeFileSync(h, HELPER_SH_MAC.replace('${MAC_BUNDLE_ID}', MAC_BUNDLE_ID), { mode: 0o755 });
-        child = spawn('/bin/bash', [h, statusFile, file, here.bundle, pids, ...noLaunch], { detached: true, stdio: 'ignore' });
+        child = spawn('/bin/bash', [h, statusFile, file, here.bundle, pids, ...noLaunch], { detached: true, stdio: io });
       } else if (here.kind === 'appimage-x86_64') {
         // The new AppImage waits beside the old one (same disk), so the swap is a rename.
         const next = here.img + '.new';
         await fsp.copyFile(file, next); await fsp.rm(file, { force: true }); file = next;
         const h = path.join(dir, 'update.sh');
         fs.writeFileSync(h, HELPER_SH_APPIMAGE, { mode: 0o755 });
-        child = spawn('/bin/sh', [h, statusFile, file, here.img, pids, ...noLaunch], { detached: true, stdio: 'ignore' });
+        child = spawn('/bin/sh', [h, statusFile, file, here.img, pids, ...noLaunch], { detached: true, stdio: io });
       } else {
         const h = path.join(dir, 'update.ps1');
         fs.writeFileSync(h, '﻿' + HELPER_PS1);
         child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', h,
           '-Status', statusFile, '-Zip', file, '-AppDir', here.dir, '-Pids', pids].concat(launch === false ? ['-NoLaunch'] : []),
-          { detached: true, stdio: 'ignore', windowsHide: true });
+          { detached: true, stdio: io, windowsHide: true });
       }
+      child.on('error', (e) => { log('update: helper didn’t start:', e.message); fs.appendFileSync(path.join(dir, 'helper.log'), 'start failed: ' + e.message + '\n'); });
       child.unref();
-      fs.writeFileSync(statusFile, 'waiting');
+      fs.closeSync(out);
+      if (!fs.existsSync(statusFile)) fs.writeFileSync(statusFile, 'waiting');
       log('update: helper started; closing VRX Editor so it can swap the files');
       st.status = 'restarting'; touch();
       return view();
