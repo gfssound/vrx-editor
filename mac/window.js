@@ -40,7 +40,11 @@ function menuBarCheck() {
   for (var i = 0; i < bar.numberOfItems; i++) titles.push(bar.itemAtIndex(i).title.js);
   var dup = titles.filter(function (t) { var d = seen[t]; seen[t] = 1; return d; });
   out.push((dup.length ? 'FAIL menu bar has ' + dup.join(', ') + ' twice: ' : 'PASS menu bar, each menu once: ') + titles.join(' · '));
-  var want = { File: ['About VRX Editor', 'Check for Updates…'], View: ['Daylight Mode', 'Reload', 'Open in Web Browser', 'Show Log in Finder'] };
+  var rest = titles.slice(1).join(' · ');
+  out.push((rest === 'File · Edit · View · Window' ? 'PASS' : 'FAIL') + ' menu bar is File · Edit · View · Window (got ' + rest + ')');
+  var appItems = []; var am = bar.itemAtIndex(0).submenu; if (am && !am.isNil()) for (var a = 0; a < am.numberOfItems; a++) appItems.push(am.itemAtIndex(a).title.js);
+  out.push('     app menu: ' + appItems.filter(Boolean).join(' · '));
+  var want = { File: ['About VRX Editor', 'Check for Updates…', 'Close Window'], View: ['Daylight Mode', 'Reload', 'Open in Web Browser', 'Show Log in Finder'] };
   Object.keys(want).forEach(function (t) {
     var it = bar.itemWithTitle(t), items = [];
     if (it && !it.isNil() && !it.submenu.isNil()) for (var k = 0; k < it.submenu.numberOfItems; k++) items.push(it.submenu.itemAtIndex(k).title.js);
@@ -310,30 +314,26 @@ function run() {
           if (mods) mi.setKeyEquivalentModifierMask(mods);
           menu.addItem(mi);
         };
-        // The app already has a File menu (and may have a View menu): add to those instead of making a second one.
-        var topMenu = function (title, at) {
-          for (var k = 0; k < bar.numberOfItems; k++) {
-            var it = bar.itemAtIndex(k);
-            if (it.title.js === title && !it.submenu.isNil()) return it.submenu;
-          }
+        // The applet comes with its own menus (File with "Use Startup Screen", Format, a View, Help) that do nothing
+        // here. Keep the app menu, Edit (copy/paste in text boxes) and Window; replace the rest with ours.
+        for (var k = bar.numberOfItems - 1; k >= 1; k--) {
+          var t = bar.itemAtIndex(k).title.js;
+          if (t !== 'Edit' && t !== 'Window') bar.removeItemAtIndex(k);
+        }
+        var newTop = function (title, at) {
           var m = $.NSMenu.alloc.initWithTitle(title), top = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, null, '');
           top.setSubmenu(m);
           bar.insertItemAtIndex(top, Math.min(at, bar.numberOfItems));
           return m;
         };
-        var at = 0, put = function (title, sel, key, mods) { // into the File menu, at the top
-          var mi = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, sel, key);
-          mi.setTarget(G.helper);
-          if (mods) mi.setKeyEquivalentModifierMask(mods);
-          menu.insertItemAtIndex(mi, at++);
-        };
-        menu = topMenu('File', 1);
-        put('About VRX Editor', 'showAbout:', '');
-        put('Check for Updates…', 'checkUpdates:', '');
-        if (menu.numberOfItems > at) menu.insertItemAtIndex($.NSMenuItem.separatorItem, at++);
+        menu = newTop('File', 1);
+        add('About VRX Editor', 'showAbout:', '');
+        add('Check for Updates…', 'checkUpdates:', '');
+        menu.addItem($.NSMenuItem.separatorItem);
+        menu.addItem($.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('Close Window', 'performClose:', 'w'));
         G.fileMenu = menu;
-        menu = topMenu('View', 3);
-        if (menu.numberOfItems > 0) menu.addItem($.NSMenuItem.separatorItem);
+        var editAt = 2; for (var e = 0; e < bar.numberOfItems; e++) if (bar.itemAtIndex(e).title.js === 'Edit') editAt = e + 1;
+        menu = newTop('View', editAt);
         add('Daylight Mode', 'toggleTheme:', 'l', (1 << 20) | (1 << 17));
         menu.addItem($.NSMenuItem.separatorItem);
         add('Reload', 'reloadPage:', 'r');
