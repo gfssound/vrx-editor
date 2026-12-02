@@ -226,7 +226,10 @@ function run() {
           if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: page load failed: ' + err.localizedDescription.js + ')\n');
         } },
         'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },
-        'reloadPage:': { types: ['void', ['id']], implementation: function () { G.web.reload; } },
+        // Load the page again. (WebKit's reload, called from here, did nothing: View › Reload was dead.)
+        'reloadPage:': { types: ['void', ['id']], implementation: function () {
+          var u = G.web.URL; G.web.loadRequest($.NSURLRequest.requestWithURL((u && !u.isNil()) ? u : $.NSURL.URLWithString(G.url)));
+        } },
         'openInBrowser:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString(G.url)); } },
         'showLogFolder:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.selectFileInFileViewerRootedAtPath(G.logPath, ''); } },
         // The page switches its own colours; the menu just asks it to.
