@@ -119,7 +119,9 @@ $exe = Join-Path $AppDir 'VRX Editor.exe'
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('vrx-update-' + [Guid]::NewGuid())
 $backup = Join-Path ([IO.Path]::GetTempPath()) ('vrx-backup-' + [Guid]::NewGuid())
 try {
-  Expand-Archive -LiteralPath $Zip -DestinationPath $tmp -Force
+  # .NET's own unzip: Expand-Archive can load the wrong module version when started from PowerShell 7.
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [IO.Compression.ZipFile]::ExtractToDirectory($Zip, $tmp)
   $newExe = Get-ChildItem -LiteralPath $tmp -Recurse -Filter 'VRX Editor.exe' | Select-Object -First 1
   if (-not $newExe) { throw "the download isn't VRX Editor" }
   $src = $newExe.Directory.FullName
@@ -268,7 +270,7 @@ function create(opts) {
       } else {
         const h = path.join(dir, 'update.ps1');
         fs.writeFileSync(h, '﻿' + HELPER_PS1);
-        child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', h,
+        child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', h,
           '-Status', statusFile, '-Zip', file, '-AppDir', here.dir, '-Pids', pids].concat(launch === false ? ['-NoLaunch'] : []),
           { detached: true, stdio: io, windowsHide: true });
       }
