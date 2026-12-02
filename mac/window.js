@@ -84,8 +84,10 @@ var SELFTEST_RUN = [
   '  async function run() {',
   '    var out = [];',
   '    function ok(c, m) { out.push((c ? "PASS " : "FAIL ") + m); post({ op: "progress", text: out[out.length - 1] }); }',
-  '    if (sessionStorage.getItem("vrxSelftest")) {',
-  '      out = JSON.parse(sessionStorage.getItem("vrxSelftest")); sessionStorage.removeItem("vrxSelftest");',
+  '    var saved = null; try { saved = sessionStorage.getItem("vrxSelftest"); } catch (e) { post({ op: "progress", text: "sessionStorage: " + e }); }',
+  '    if (saved) {',
+  '      post({ op: "progress", text: "reloaded; checking the page" });',
+  '      out = JSON.parse(saved); try { sessionStorage.removeItem("vrxSelftest"); } catch (e) {}',
   '      ok(await until(function () { return /VRX CONNECTED/.test(document.body.innerText); }, 20000), "menu View › Reload: page reloads and connects again");',
   '      var ping = await fetch("/api/ping").then(function (r) { return r.ok; }, function () { return false; });',
   '      ok(ping, "server still answering");',
@@ -106,10 +108,12 @@ var SELFTEST_RUN = [
   '    post({ op: "menu", which: "showLogFolder" }); await sleep(1500);',
   '    ok(true, "menu View › Show Log in Finder");',
   '    out.push("     menu View › Open in Web Browser not opened on the test machine");',
-  '    sessionStorage.setItem("vrxSelftest", JSON.stringify(out));',
+  '    try { sessionStorage.setItem("vrxSelftest", JSON.stringify(out)); } catch (e) { post({ op: "progress", text: "sessionStorage: " + e }); }',
+  '    post({ op: "progress", text: "asking for View \u203a Reload" });',
   '    post({ op: "menu", which: "reloadPage" });',
   '  }',
-  '  if (document.readyState === "complete") run(); else window.addEventListener("load", run);',
+  '  function go() { run().catch(function (e) { post({ op: "progress", text: "self-test script error: " + (e && e.stack || e) }); }); }',
+  '  if (document.readyState === "complete") go(); else window.addEventListener("load", go);',
   '})();'
 ].join('\n');
 
@@ -203,7 +207,7 @@ function run() {
         'userContentController:didReceiveScriptMessage:': { types: ['void', ['id', 'id']], implementation: function (ucc, msg) {
           var m = {}; try { m = ObjC.deepUnwrap(msg.body) || {}; } catch (e) { /* not ours */ }
           if (m.op === 'pick') { try { pickFiles(m); } catch (e) { sa().displayAlert('Couldn\u2019t open the file', { message: String(e), buttons: ['OK'] }); } }
-          else if (m.op === 'menu' && G.selftestWalk && ['toggleTheme', 'checkUpdates', 'showAbout', 'showLogFolder', 'reloadPage'].indexOf(m.which) >= 0) G.helper[m.which](null);
+          else if (m.op === 'menu' && G.selftestWalk && ['toggleTheme', 'checkUpdates', 'showAbout', 'showLogFolder', 'reloadPage'].indexOf(m.which) >= 0) { if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: running ' + m.which + ')\n'); G.helper[m.which](null); }
           else if (m.op === 'progress' && G.selftestOut) appendText(G.selftestOut + '.progress', String(m.text) + '\n');
           else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text)); $.NSApplication.sharedApplication.terminate(null); }
         } },
