@@ -73,9 +73,9 @@ jobs:
           else echo "Rosetta not available: Intel Node.js not run"; fi
           hdiutil detach "$MNT"
           ZIP=$(ls build/VRX-Editor-*-macOS-*.zip); unzip -l "$ZIP" | grep -q "VRX Editor.app/Contents/Info.plist"
-      - name: Open the app's window and pick a firmware file through it
+      - name: Open the app's window and go through every button, pathway and menu
         if: matrix.arch == 'arm64'
-        run: bash test/mac_window_test.sh "build/VRX Editor.app"
+        run: node test/app_walk.js "build/VRX Editor.app"
       - name: Check the update helper on a stand-in app
         run: node test/update_test.js
       - uses: actions/upload-artifact@v4
@@ -85,6 +85,20 @@ jobs:
             build/VRX-Editor-*.dmg
             build/VRX-Editor-*-macOS-*.zip
           retention-days: 3
+
+  mac-intel:
+    # The Intel build on a real Intel Mac: window, every button, pathway and menu.
+    needs: [version, mac]
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-x64, path: build }
+      - name: Open the Intel app's window and go through everything
+        run: |
+          DMG=$(ls build/VRX-Editor-*-Intel.dmg)
+          MNT=$(mktemp -d); hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG"
+          node test/app_walk.js "$MNT/VRX Editor.app"
 
   windows-build:
     needs: version
@@ -124,6 +138,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           node test/smoke.js --gui "$app/VRX Editor.exe" --data "$env:APPDATA/VRX Editor"
           if ($LASTEXITCODE -ne 0) { exit 1 }
+          node test/app_walk.js "$app/VRX Editor.exe"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Check the update helper on a stand-in app
         run: node test/update_test.js
 
@@ -148,6 +164,7 @@ jobs:
           node test/smoke.js --server chk/squashfs-root/usr/lib/vrx-editor/resources/app/server --runner chk/squashfs-root/usr/lib/vrx-editor/electron --expect-version "$VRX_VERSION"
           sudo apt-get install -y -qq xvfb >/dev/null
           APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a node test/smoke.js --gui "$AI" --data "$HOME/.config/vrx-editor"
+          xvfb-run -a node test/app_walk.js "$AI"
       - name: Check the update helper on a stand-in app
         run: node test/update_test.js
       - uses: actions/upload-artifact@v4
@@ -158,7 +175,8 @@ jobs:
 
   release:
     # Only when every platform built and passed: a release missing one platform's file breaks that platform's update.
-    needs: [version, mac, windows-build, windows, linux]
+    needs: [version, mac, mac-intel, windows-build, windows, linux]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

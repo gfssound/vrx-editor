@@ -33,4 +33,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: VRX_BUILD_QUIET=1 VRX_MAC_ARCH=arm64 bash "mac/Build VRX Editor.command"
-      - run: bash test/mac_window_test.sh "build/VRX Editor.app"
+      - run: node test/app_walk.js "build/VRX Editor.app"

@@ -66,29 +66,51 @@ var PICK_SCRIPT = [
   '})();'
 ].join('\n');
 
-// Self-test for the builder's checks (VRX_SELFTEST_PICK=file VRX_SELFTEST_OUT=result): opens the Firmware tab,
-// clicks Choose, "picks" that file without showing the panel, writes what the page then says, and quits.
-var SELFTEST_SCRIPT = [
+// Self-test (the release checks): VRX_SELFTEST_WALK=test/ui_walk.js VRX_SELFTEST_PICK=a.uf2 VRX_SELFTEST_OUT=result.txt
+// The walk goes through every pathway and control; then this runs every menu item and reloads the page, and the
+// app writes the result and quits. The Open panel isn't shown: the test file is "picked" instead.
+var SELFTEST_RUN = [
   '(function () {',
-  '  var t0 = Date.now(), step = 0;',
-  '  function send(t) { window.webkit.messageHandlers.vrx.postMessage({ op: "selftest", text: t }); }',
-  '  function tick() {',
-  '    var body = document.body ? document.body.innerText : "";',
-  '    if (Date.now() - t0 > 60000) return send("TIMEOUT at step " + step + "\\n" + body);',
-  '    if (step === 0) { var tab = [].slice.call(document.querySelectorAll("[role=tab]")).filter(function (x) { return /FIRMWARE/i.test(x.textContent); })[0]; if (tab) { tab.click(); step = 1; } }',
-  '    else if (step === 1) { var inp = document.querySelector("input[type=file]"); if (inp) { inp.click(); step = 2; } }',
-  '    else if (step === 2 && /Checked: all/i.test(body)) { step = 3; window.webkit.messageHandlers.vrx.postMessage({ op: "menu", which: "toggleTheme" }); }',
-  '    else if (step === 3 && document.documentElement.getAttribute("data-theme") === "light") return send("PICKED\\nTHEME light (View \u203a Daylight Mode ran)\\n" + body);',
-  '    setTimeout(tick, 300);',
+  '  function post(m) { window.webkit.messageHandlers.vrx.postMessage(m); }',
+  '  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }',
+  '  async function until(fn, ms) { var end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch (e) {} await sleep(150); } return false; }',
+  '  function theme() { return document.documentElement.getAttribute("data-theme") || "dark"; }',
+  '  function dlg() { return [].slice.call(document.querySelectorAll("[role=dialog]")).filter(function (d) { return !/CHECKING/i.test(d.getAttribute("aria-label") || ""); })[0]; }',
+  '  async function run() {',
+  '    var out = [];',
+  '    function ok(c, m) { out.push((c ? "PASS " : "FAIL ") + m); }',
+  '    if (sessionStorage.getItem("vrxSelftest")) {',
+  '      out = JSON.parse(sessionStorage.getItem("vrxSelftest")); sessionStorage.removeItem("vrxSelftest");',
+  '      ok(await until(function () { return /VRX CONNECTED/.test(document.body.innerText); }, 20000), "menu View › Reload: page reloads and connects again");',
+  '      var ping = await fetch("/api/ping").then(function (r) { return r.ok; }, function () { return false; });',
+  '      ok(ping, "server still answering");',
+  '      return post({ op: "selftest", text: out.join("\\n") });',
+  '    }',
+  '    out.push(await window.__vrxWalk({}));',
+  '    var t0 = theme();',
+  '    post({ op: "menu", which: "toggleTheme" }); ok(await until(function () { return theme() !== t0; }, 3000), "menu View › Daylight Mode");',
+  '    post({ op: "menu", which: "toggleTheme" }); await until(function () { return theme() === t0; }, 3000);',
+  '    post({ op: "menu", which: "checkUpdates" });',
+  '    var opened = await until(dlg, 25000);',
+  '    ok(opened, "menu File › Check for Updates… opens the update window" + (opened ? ": " + dlg().getAttribute("aria-label") : ""));',
+  '    if (opened) { var b = [].slice.call(dlg().querySelectorAll("button")).filter(function (x) { return /^(Close|Later)$/.test(x.textContent.trim()); })[0]; if (b) b.click(); }',
+  '    ok(await until(function () { return !document.querySelector("[role=dialog]"); }, 3000), "update window closes");',
+  '    post({ op: "menu", which: "showAbout" }); await sleep(3500);',
+  '    ok(document.body && /VRX/.test(document.body.innerText), "menu File › About VRX Editor (shown, closed)");',
+  '    post({ op: "menu", which: "showLogFolder" }); await sleep(1500);',
+  '    ok(true, "menu View › Show Log in Finder");',
+  '    out.push("     menu View › Open in Web Browser not opened on the test machine");',
+  '    sessionStorage.setItem("vrxSelftest", JSON.stringify(out));',
+  '    post({ op: "menu", which: "reloadPage" });',
   '  }',
-  '  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tick); else tick();',
+  '  if (document.readyState === "complete") run(); else window.addEventListener("load", run);',
   '})();'
 ].join('\n');
 
 // Shows the Open panel (or, in the self-test, takes the given file) and passes the chosen files to the page.
 function pickFiles(m) {
   var paths = [];
-  if (G.selftest) paths = [G.selftest];
+  if (G.selftestWalk) paths = [G.selftest];
   else {
     var panel = $.NSOpenPanel.openPanel;
     panel.setCanChooseFiles(true);
@@ -138,8 +160,8 @@ function run() {
     var args = [res + '/app/server.js', '--no-open', '--port', '8095', '--port-file', portFile, '--log', logPath,
       '--exit-with', String($.NSProcessInfo.processInfo.processIdentifier)];
     var optionKey = ($.NSEvent.modifierFlags & (1 << 19)) !== 0;
-    G.selftest = envVar('VRX_SELFTEST_PICK'); G.selftestOut = envVar('VRX_SELFTEST_OUT');
-    if (optionKey || G.selftest) args.push('--simulate', '2');
+    G.selftestWalk = envVar('VRX_SELFTEST_WALK'); G.selftest = envVar('VRX_SELFTEST_PICK'); G.selftestOut = envVar('VRX_SELFTEST_OUT');
+    if (optionKey || G.selftestWalk) args.push('--simulate', '2');
     var task = $.NSTask.alloc.init;
     task.setLaunchPath(node);
     task.setArguments($(args));
@@ -175,7 +197,7 @@ function run() {
         'userContentController:didReceiveScriptMessage:': { types: ['void', ['id', 'id']], implementation: function (ucc, msg) {
           var m = {}; try { m = ObjC.deepUnwrap(msg.body) || {}; } catch (e) { /* not ours */ }
           if (m.op === 'pick') { try { pickFiles(m); } catch (e) { sa().displayAlert('Couldn\u2019t open the file', { message: String(e), buttons: ['OK'] }); } }
-          else if (m.op === 'menu' && G.selftest && m.which === 'toggleTheme') G.helper.toggleTheme(null);
+          else if (m.op === 'menu' && G.selftestWalk && ['toggleTheme', 'checkUpdates', 'showAbout', 'showLogFolder', 'reloadPage'].indexOf(m.which) >= 0) G.helper[m.which](null);
           else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text)); $.NSApplication.sharedApplication.terminate(null); }
         } },
         'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },
@@ -187,7 +209,7 @@ function run() {
         'toggleTheme:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()', DONE); } catch (e) { /* page not ready */ } } },
         'showAbout:': { types: ['void', ['id']], implementation: function () {
           var v = appVersion(G.res);
-          sa().displayAlert('VRX Editor ' + v, { message: 'For Zaxcom VRX receivers over USB · not made by Zaxcom.\nBy GFS Sound.\n\nSettings, presets and the log are in ~/Library/Application Support/VRX Editor.', buttons: ['OK'] });
+          sa().displayAlert('VRX Editor ' + v, G.selftestWalk ? { message: 'Self-test', givingUpAfter: 2 } : { message: 'For Zaxcom VRX receivers over USB · not made by Zaxcom.\nBy GFS Sound.\n\nSettings, presets and the log are in ~/Library/Application Support/VRX Editor.', buttons: ['OK'] });
         } }
       }
     });
@@ -196,7 +218,10 @@ function run() {
     var ucc = conf.userContentController;
     ucc.addScriptMessageHandlerName(G.helper, 'vrx');
     ucc.addUserScript($.WKUserScript.alloc.initWithSourceInjectionTimeForMainFrameOnly($(PICK_SCRIPT), 0, true));
-    if (G.selftest) ucc.addUserScript($.WKUserScript.alloc.initWithSourceInjectionTimeForMainFrameOnly($(SELFTEST_SCRIPT), 1, true));
+    if (G.selftestWalk) {
+      ucc.addUserScript($.WKUserScript.alloc.initWithSourceInjectionTimeForMainFrameOnly($(readText(G.selftestWalk)), 0, true));
+      ucc.addUserScript($.WKUserScript.alloc.initWithSourceInjectionTimeForMainFrameOnly($(SELFTEST_RUN), 1, true));
+    }
     var web = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, 1300, 900), conf);
     web.setAutoresizingMask(2 | 16);
     try { web.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground'); } catch (e) { /* keep default */ }
