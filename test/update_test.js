@@ -136,6 +136,15 @@ const gh = http.createServer((req, res) => {
   for (let i = 0; i < 300; i++) { try { st = fs.readFileSync(statusFile, 'utf8').trim(); } catch (e) { /* not yet */ } if (/^(done|failed)/.test(st)) break; await sleep(100); }
   ok(st === 'done', 'helper says: ' + st);
   if (st !== 'done') { try { console.log('--- helper.log ---\n' + fs.readFileSync(path.join(data, 'update', 'helper.log'), 'utf8')); } catch (e) { console.log('(no helper.log)'); } try { console.log('--- files ---\n' + fs.readdirSync(path.join(data, 'update')).join('\n')); } catch (e) { /* none */ } }
+  if (st !== 'done' && KIND === 'windows-x64') {
+    // Run the same helper again in the foreground and show everything PowerShell says.
+    const d = path.join(data, 'update');
+    const r = require('child_process').spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(d, 'update.ps1'),
+      '-Status', path.join(d, 'status2.txt'), '-Zip', path.join(d, ASSET), '-AppDir', where.dir, '-Pids', '', '-NoLaunch'], { encoding: 'utf8', timeout: 120000 });
+    console.log('--- foreground run: exit', r.status, r.error ? r.error.message : '', '\nstdout:', r.stdout, '\nstderr:', r.stderr);
+    try { console.log('status2:', fs.readFileSync(path.join(d, 'status2.txt'), 'utf8')); } catch (e) { console.log('(no status2)'); }
+    console.log('--- update.ps1 first lines ---\n' + fs.readFileSync(path.join(d, 'update.ps1'), 'utf8').split('\n').slice(0, 4).join('\n'));
+  }
   ok(check(), 'app swapped for the new version (' + KIND + ')');
   ok(U.lastResult() === 'done', 'next start can read the result');
 
