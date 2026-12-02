@@ -34,6 +34,22 @@ function appendText(p, t) {
   if (!h || h.isNil()) return writeText(p, t);
   h.seekToEndOfFile; h.writeData($(t).dataUsingEncoding($.NSUTF8StringEncoding)); h.closeFile;
 }
+// Self-test: the menu bar as a person sees it: no menu twice, and every menu item where it should be.
+function menuBarCheck() {
+  var bar = $.NSApplication.sharedApplication.mainMenu, titles = [], out = [], seen = {};
+  for (var i = 0; i < bar.numberOfItems; i++) titles.push(bar.itemAtIndex(i).title.js);
+  var dup = titles.filter(function (t) { var d = seen[t]; seen[t] = 1; return d; });
+  out.push((dup.length ? 'FAIL menu bar has ' + dup.join(', ') + ' twice: ' : 'PASS menu bar, each menu once: ') + titles.join(' · '));
+  var want = { File: ['About VRX Editor', 'Check for Updates…'], View: ['Daylight Mode', 'Reload', 'Open in Web Browser', 'Show Log in Finder'] };
+  Object.keys(want).forEach(function (t) {
+    var it = bar.itemWithTitle(t), items = [];
+    if (it && !it.isNil() && !it.submenu.isNil()) for (var k = 0; k < it.submenu.numberOfItems; k++) items.push(it.submenu.itemAtIndex(k).title.js);
+    var missing = want[t].filter(function (x) { return items.indexOf(x) < 0; });
+    out.push((missing.length ? 'FAIL ' + t + ' menu is missing ' + missing.join(', ') : 'PASS ' + t + ' menu') + ': ' + items.filter(Boolean).join(' · '));
+  });
+  return out.join('\n');
+}
+
 // A line in the editor's log (app.log), for tracing what the Mac window did.
 function logLine(t) { try { appendText(G.logPath, new Date().toISOString() + ' mac window: ' + t + '\n'); } catch (e) { /* no log */ } }
 function envVar(k) { var v = $.NSProcessInfo.processInfo.environment.objectForKey(k); return (!v || v.isNil()) ? '' : v.js; }
@@ -230,7 +246,7 @@ function run() {
           if (m.op === 'pick') { try { pickFiles(m); } catch (e) { sa().displayAlert('Couldn\u2019t open the file', { message: String(e), buttons: ['OK'] }); } }
           else if (m.op === 'menu' && G.selftestWalk && ['toggleTheme', 'checkUpdates', 'showAbout', 'showLogFolder', 'reloadPage'].indexOf(m.which) >= 0) { if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: running ' + m.which + ')\n'); G.helper.performSelectorWithObjectAfterDelay(m.which + ':', null, 0.05); }
           else if (m.op === 'progress' && G.selftestOut) appendText(G.selftestOut + '.progress', String(m.text) + '\n');
-          else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text)); $.NSApplication.sharedApplication.terminate(null); }
+          else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text) + '\n' + menuBarCheck()); $.NSApplication.sharedApplication.terminate(null); }
         } },
         // The page's web process died (out of memory, a WebKit crash): load the page again instead of a blank window.
         'webViewWebContentProcessDidTerminate:': { types: ['void', ['id']], implementation: function () {
@@ -294,24 +310,36 @@ function run() {
           if (mods) mi.setKeyEquivalentModifierMask(mods);
           menu.addItem(mi);
         };
-        var fileMenu = $.NSMenu.alloc.initWithTitle('File');
-        menu = fileMenu;
-        add('About VRX Editor', 'showAbout:', '');
-        add('Check for Updates…', 'checkUpdates:', '');
-        var fileTop = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('File', null, '');
-        fileTop.setSubmenu(fileMenu);
-        bar.insertItemAtIndex(fileTop, Math.min(1, bar.numberOfItems));
-        G.fileMenu = fileMenu; G.fileTop = fileTop;
-        menu = $.NSMenu.alloc.initWithTitle('View');
+        // The app already has a File menu (and may have a View menu): add to those instead of making a second one.
+        var topMenu = function (title, at) {
+          for (var k = 0; k < bar.numberOfItems; k++) {
+            var it = bar.itemAtIndex(k);
+            if (it.title.js === title && !it.submenu.isNil()) return it.submenu;
+          }
+          var m = $.NSMenu.alloc.initWithTitle(title), top = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, null, '');
+          top.setSubmenu(m);
+          bar.insertItemAtIndex(top, Math.min(at, bar.numberOfItems));
+          return m;
+        };
+        var at = 0, put = function (title, sel, key, mods) { // into the File menu, at the top
+          var mi = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, sel, key);
+          mi.setTarget(G.helper);
+          if (mods) mi.setKeyEquivalentModifierMask(mods);
+          menu.insertItemAtIndex(mi, at++);
+        };
+        menu = topMenu('File', 1);
+        put('About VRX Editor', 'showAbout:', '');
+        put('Check for Updates…', 'checkUpdates:', '');
+        if (menu.numberOfItems > at) menu.insertItemAtIndex($.NSMenuItem.separatorItem, at++);
+        G.fileMenu = menu;
+        menu = topMenu('View', 3);
+        if (menu.numberOfItems > 0) menu.addItem($.NSMenuItem.separatorItem);
         add('Daylight Mode', 'toggleTheme:', 'l', (1 << 20) | (1 << 17));
         menu.addItem($.NSMenuItem.separatorItem);
         add('Reload', 'reloadPage:', 'r');
         add('Open in Web Browser', 'openInBrowser:', 'b', (1 << 20) | (1 << 17));
         add('Show Log in Finder', 'showLogFolder:', '');
-        var top = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent('View', null, '');
-        top.setSubmenu(menu);
-        bar.insertItemAtIndex(top, Math.min(3, bar.numberOfItems));
-        G.menu = menu; G.top = top;
+        G.menu = menu;
       }
     } catch (e) { /* menus are optional */ }
 

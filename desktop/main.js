@@ -159,6 +159,8 @@ async function selfTest() {
   menuItem('Show Log File').click(); await sleep(1000);
   ok(await js('1 + 1') === 2, 'menu File › Show Log File');
   ok(!!menuItem('Open in Web Browser'), 'menu File › Open in Web Browser present (not opened on the test machine)');
+  const tops = Menu.getApplicationMenu().items.map((i) => i.label);
+  ok(new Set(tops).size === tops.length, 'menu bar, each menu once: ' + tops.join(' · '));
   wc.reload();
   ok(await waitFor('/VRX CONNECTED/.test(document.body.innerText)', 20000), 'page reloads and connects again');
   const api = await js('fetch("/api/ping").then((r) => r.ok)').catch(() => false);
