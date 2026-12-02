@@ -3,7 +3,7 @@
 name: Tests
 on:
   push:
-    paths: ['app/**', 'desktop/**', 'test/**', 'web/**', '.github/workflows/tests.yml']
+    paths: ['app/**', 'desktop/**', 'mac/**', 'test/**', 'web/**', '.github/workflows/tests.yml']
   pull_request:
   workflow_dispatch:
 jobs:
@@ -26,3 +26,11 @@ jobs:
       - name: Page is up to date with web/
         if: runner.os == 'Linux'
         run: python3 tools/build_page.py && git diff --exit-code app/public
+
+  mac-window:
+    # Builds the Mac app and opens its real window: the file picker there is the app's own (mac/window.js).
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: VRX_BUILD_QUIET=1 VRX_MAC_ARCH=arm64 bash "mac/Build VRX Editor.command"
+      - run: bash test/mac_window_test.sh "build/VRX Editor.app"

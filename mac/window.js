@@ -25,6 +25,87 @@ function findNode(res) {
   return '';
 }
 
+function envVar(k) { var v = $.NSProcessInfo.processInfo.environment.objectForKey(k); return (!v || v.isNil()) ? '' : v.js; }
+function appVersion(res) {
+  try { var b = JSON.parse(readText(res + '/app/build.json')); if (b.version) return b.version; } catch (e) { /* no stamp */ }
+  try { return JSON.parse(readText(res + '/app/package.json')).version; } catch (e) { return ''; }
+}
+
+// WebKit in an app window does nothing when a page's <input type="file"> is clicked: the app has to show the
+// Open panel itself. This script (put in every page) catches those clicks and asks the app; the app shows the
+// panel, reads the chosen files and hands them back, and the script gives them to the input as if picked there.
+var PICK_SCRIPT = [
+  '(function () {',
+  '  var target = null;',
+  '  document.addEventListener("click", function (e) {',
+  '    var el = e.target;',
+  '    if (!el || el.tagName !== "INPUT" || String(el.type).toLowerCase() !== "file" || el.disabled) return;',
+  '    if (!window.webkit || !window.webkit.messageHandlers || !window.webkit.messageHandlers.vrx) return;',
+  '    e.preventDefault(); e.stopPropagation();',
+  '    target = el;',
+  '    window.webkit.messageHandlers.vrx.postMessage({ op: "pick", accept: el.accept || "", multiple: !!el.multiple });',
+  '  }, true);',
+  '  window.__vrxNativeFiles = function (list) {',
+  '    var el = target; target = null;',
+  '    if (!el || !list || !list.length) return;',
+  '    var files = list.map(function (f) {',
+  '      var bin = atob(f.b64 || ""), u = new Uint8Array(bin.length);',
+  '      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);',
+  '      return new File([u], f.name, { type: f.type || "", lastModified: Date.now() });',
+  '    });',
+  '    var set = false;',
+  '    try { var dt = new DataTransfer(); files.forEach(function (f) { dt.items.add(f); }); el.files = dt.files; set = !!el.files && el.files.length === files.length; } catch (err) { /* older WebKit */ }',
+  '    if (!set) { try { Object.defineProperty(el, "files", { configurable: true, get: function () { return files; } }); } catch (err) { /* nothing more to try */ } }',
+  '    el.dispatchEvent(new Event("input", { bubbles: true }));',
+  '    el.dispatchEvent(new Event("change", { bubbles: true }));',
+  '  };',
+  '})();'
+].join('\n');
+
+// Self-test for the builder's checks (VRX_SELFTEST_PICK=file VRX_SELFTEST_OUT=result): opens the Firmware tab,
+// clicks Choose, "picks" that file without showing the panel, writes what the page then says, and quits.
+var SELFTEST_SCRIPT = [
+  '(function () {',
+  '  var t0 = Date.now(), step = 0;',
+  '  function send(t) { window.webkit.messageHandlers.vrx.postMessage({ op: "selftest", text: t }); }',
+  '  function tick() {',
+  '    var body = document.body ? document.body.innerText : "";',
+  '    if (Date.now() - t0 > 60000) return send("TIMEOUT at step " + step + "\\n" + body);',
+  '    if (step === 0) { var tab = [].slice.call(document.querySelectorAll("[role=tab]")).filter(function (x) { return /FIRMWARE/i.test(x.textContent); })[0]; if (tab) { tab.click(); step = 1; } }',
+  '    else if (step === 1) { var inp = document.querySelector("input[type=file]"); if (inp) { inp.click(); step = 2; } }',
+  '    else if (/Checked: all/i.test(body)) return send("PICKED\\n" + body);',
+  '    setTimeout(tick, 300);',
+  '  }',
+  '  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tick); else tick();',
+  '})();'
+].join('\n');
+
+// Shows the Open panel (or, in the self-test, takes the given file) and passes the chosen files to the page.
+function pickFiles(m) {
+  var paths = [];
+  if (G.selftest) paths = [G.selftest];
+  else {
+    var panel = $.NSOpenPanel.openPanel;
+    panel.setCanChooseFiles(true);
+    panel.setCanChooseDirectories(false);
+    panel.setAllowsMultipleSelection(!!m.multiple);
+    var types = String(m.accept || '').split(',').map(function (t) { return t.trim().replace(/^\./, ''); })
+      .filter(function (t) { return t && t.indexOf('/') < 0; });
+    if (types.length) panel.setAllowedFileTypes($(types));
+    if (types.indexOf('uf2') >= 0) panel.setMessage('Choose the firmware file (.uf2). You can pick Zaxcom’s release notes (.txt) with it.');
+    if (panel.runModal !== 1) return G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(null)', null);
+    var urls = panel.URLs;
+    for (var i = 0; i < urls.count; i++) paths.push(urls.objectAtIndex(i).path.js);
+  }
+  var out = [];
+  paths.forEach(function (p) {
+    var d = $.NSData.dataWithContentsOfFile(p);
+    if (!d || d.isNil() || d.length > 64 * 1024 * 1024) return;
+    out.push({ name: $(p).lastPathComponent.js, b64: d.base64EncodedStringWithOptions(0).js });
+  });
+  G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(' + JSON.stringify(out) + ')', null);
+}
+
 function fail(dataDir, msg) {
   try { writeText(dataDir + '/window-error.txt', new Date().toString() + '\n' + msg + '\n'); } catch (e) { /* ignore */ }
   var a = sa();
@@ -52,7 +133,8 @@ function run() {
     var args = [res + '/app/server.js', '--no-open', '--port', '8095', '--port-file', portFile, '--log', logPath,
       '--exit-with', String($.NSProcessInfo.processInfo.processIdentifier)];
     var optionKey = ($.NSEvent.modifierFlags & (1 << 19)) !== 0;
-    if (optionKey) args.push('--simulate', '2');
+    G.selftest = envVar('VRX_SELFTEST_PICK'); G.selftestOut = envVar('VRX_SELFTEST_OUT');
+    if (optionKey || G.selftest) args.push('--simulate', '2');
     var task = $.NSTask.alloc.init;
     task.setLaunchPath(node);
     task.setArguments($(args));
@@ -80,19 +162,16 @@ function run() {
     win.setCollectionBehavior(1 << 7); // full screen allowed
     try { win.setAppearance($.NSAppearance.appearanceNamed('NSAppearanceNameDarkAqua')); } catch (e) { /* older macOS */ }
     win.setBackgroundColor($.NSColor.colorWithSRGBRedGreenBlueAlpha(0.102, 0.106, 0.114, 1));
-    var conf = $.WKWebViewConfiguration.alloc.init;
-    var web = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, 1300, 900), conf);
-    web.setAutoresizingMask(2 | 16);
-    try { web.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground'); } catch (e) { /* keep default */ }
-    win.setContentView(web);
-    if (!win.setFrameUsingName('VRXEditorMain')) win.center;
-    win.setFrameAutosaveName('VRXEditorMain');
-    G.win = win; G.web = web;
-
     ObjC.registerSubclass({
       name: 'VRXEditorHelper',
       superclass: 'NSObject',
+      protocols: ['WKScriptMessageHandler'],
       methods: {
+        'userContentController:didReceiveScriptMessage:': { types: ['void', ['id', 'id']], implementation: function (ucc, msg) {
+          var m = {}; try { m = ObjC.deepUnwrap(msg.body) || {}; } catch (e) { /* not ours */ }
+          if (m.op === 'pick') { try { pickFiles(m); } catch (e) { sa().displayAlert('Couldn\u2019t open the file', { message: String(e), buttons: ['OK'] }); } }
+          else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text)); $.NSApplication.sharedApplication.terminate(null); }
+        } },
         'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },
         'reloadPage:': { types: ['void', ['id']], implementation: function () { G.web.reload; } },
         'openInBrowser:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString(G.url)); } },
@@ -101,12 +180,25 @@ function run() {
         'checkUpdates:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.checkUpdates()', null); } catch (e) { /* page not ready */ } } },
         'toggleTheme:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()', null); } catch (e) { /* page not ready */ } } },
         'showAbout:': { types: ['void', ['id']], implementation: function () {
-          var v = ''; try { v = JSON.parse(readText(G.res + '/app/package.json')).version; } catch (e) { /* unknown */ }
+          var v = appVersion(G.res);
           sa().displayAlert('VRX Editor ' + v, { message: 'For Zaxcom VRX receivers over USB · not made by Zaxcom.\nBy GFS Sound.\n\nSettings, presets and the log are in ~/Library/Application Support/VRX Editor.', buttons: ['OK'] });
         } }
       }
     });
     G.helper = $.VRXEditorHelper.alloc.init;
+    var conf = $.WKWebViewConfiguration.alloc.init;
+    var ucc = conf.userContentController;
+    ucc.addScriptMessageHandlerName(G.helper, 'vrx');
+    ucc.addUserScript($.WKUserScript.alloc.initWithSourceInjectionTimeForMainFrameOnly($(PICK_SCRIPT), 0, true));
+    if (G.selftest) ucc.addUserScript($.WKUserScript.alloc.initWithSourceInjectionTimeForMainFrameOnly($(SELFTEST_SCRIPT), 1, true));
+    var web = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, 1300, 900), conf);
+    web.setAutoresizingMask(2 | 16);
+    try { web.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground'); } catch (e) { /* keep default */ }
+    win.setContentView(web);
+    if (!win.setFrameUsingName('VRXEditorMain')) win.center;
+    win.setFrameAutosaveName('VRXEditorMain');
+    G.win = win; G.web = web;
+
     win.setDelegate(G.helper);
 
     // File menu: About; View menu: Daylight Mode, Reload, Open in Web Browser, Show Log

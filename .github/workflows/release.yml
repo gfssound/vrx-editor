@@ -73,6 +73,9 @@ jobs:
           else echo "Rosetta not available: Intel Node.js not run"; fi
           hdiutil detach "$MNT"
           ZIP=$(ls build/VRX-Editor-*-macOS-*.zip); unzip -l "$ZIP" | grep -q "VRX Editor.app/Contents/Info.plist"
+      - name: Open the app's window and pick a firmware file through it
+        if: matrix.arch == 'arm64'
+        run: bash test/mac_window_test.sh "build/VRX Editor.app"
       - name: Check the update helper on a stand-in app
         run: node test/update_test.js
       - uses: actions/upload-artifact@v4
