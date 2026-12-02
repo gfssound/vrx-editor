@@ -43,7 +43,7 @@ function menuBarCheck() {
   var rest = titles.slice(1).join(' · ');
   out.push((rest === 'File · Edit · View · Window' ? 'PASS' : 'FAIL') + ' menu bar is File · Edit · View · Window (got ' + rest + ')');
   var appItems = []; var am = bar.itemAtIndex(0).submenu; if (am && !am.isNil()) for (var a = 0; a < am.numberOfItems; a++) appItems.push(am.itemAtIndex(a).title.js);
-  out.push('     app menu: ' + appItems.filter(Boolean).join(' · '));
+  out.push((appItems.some(function (x) { return /^(Settings|Preferences)/.test(x); }) ? 'FAIL' : 'PASS') + ' app menu: ' + appItems.filter(Boolean).join(' · '));
   var want = { File: ['About VRX Editor', 'Check for Updates…', 'Close Window'], View: ['Daylight Mode', 'Reload', 'Open in Web Browser', 'Show Log in Finder'] };
   Object.keys(want).forEach(function (t) {
     var it = bar.itemWithTitle(t), items = [];
@@ -320,6 +320,8 @@ function run() {
           var t = bar.itemAtIndex(k).title.js;
           if (t !== 'Edit' && t !== 'Window') bar.removeItemAtIndex(k);
         }
+        var appMenu = bar.itemAtIndex(0).submenu; // the applet's Settings… does nothing here
+        if (appMenu && !appMenu.isNil()) for (var q = appMenu.numberOfItems - 1; q >= 0; q--) { var qt = appMenu.itemAtIndex(q).title.js; if (/^(Settings|Preferences)/.test(qt)) appMenu.removeItemAtIndex(q); }
         var newTop = function (title, at) {
           var m = $.NSMenu.alloc.initWithTitle(title), top = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(title, null, '');
           top.setSubmenu(m);

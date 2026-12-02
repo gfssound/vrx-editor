@@ -2,6 +2,10 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
+## 0.1.8
+- **Mac: one File menu.** The menu bar is now File · Edit · View · Window, each once. The Mac app's leftover empty menus (a second File and View, Format, Help, and Settings…) are gone. File has About, Check for Updates and Close Window (⌘W).
+- Every release now also checks the menu bar itself: no menu twice, and every item where it belongs.
+
 ## 0.1.7
 - **Choose Zaxcom's firmware download as it is.** On the Firmware tab, Choose firmware… takes the .zip straight from Zaxcom (VRX-414.zip): VRX Editor takes the .uf2 and the release notes out of it, leaves the rest, checks the zip isn't damaged, and shows what's new. A bare .uf2 still works too.
 - **Mac: the chosen file is used.** In 0.1.6 the Open window appeared, but the file you picked was ignored. Fixed, and checked on every release by choosing files in the real Open window.
