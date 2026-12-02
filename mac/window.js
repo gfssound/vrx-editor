@@ -25,6 +25,10 @@ function findNode(res) {
   return '';
 }
 
+// WebKit calls this back when page code it was asked to run finishes. It must be a real function: with null the
+// app crashes ("null is not an object").
+function DONE() { /* nothing to do */ }
+
 function envVar(k) { var v = $.NSProcessInfo.processInfo.environment.objectForKey(k); return (!v || v.isNil()) ? '' : v.js; }
 function appVersion(res) {
   try { var b = JSON.parse(readText(res + '/app/build.json')); if (b.version) return b.version; } catch (e) { /* no stamp */ }
@@ -93,7 +97,7 @@ function pickFiles(m) {
       .filter(function (t) { return t && t.indexOf('/') < 0; });
     if (types.length) panel.setAllowedFileTypes($(types));
     if (types.indexOf('uf2') >= 0) panel.setMessage('Choose the firmware file (.uf2). You can pick Zaxcom’s release notes (.txt) with it.');
-    if (panel.runModal !== 1) return G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(null)', null);
+    if (panel.runModal !== 1) return G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(null)', DONE);
     var urls = panel.URLs;
     for (var i = 0; i < urls.count; i++) paths.push(urls.objectAtIndex(i).path.js);
   }
@@ -103,7 +107,7 @@ function pickFiles(m) {
     if (!d || d.isNil() || d.length > 64 * 1024 * 1024) return;
     out.push({ name: $(p).lastPathComponent.js, b64: d.base64EncodedStringWithOptions(0).js });
   });
-  G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(' + JSON.stringify(out) + ')', null);
+  G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(' + JSON.stringify(out) + ')', DONE);
 }
 
 function fail(dataDir, msg) {
@@ -177,8 +181,8 @@ function run() {
         'openInBrowser:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString(G.url)); } },
         'showLogFolder:': { types: ['void', ['id']], implementation: function () { $.NSWorkspace.sharedWorkspace.selectFileInFileViewerRootedAtPath(G.logPath, ''); } },
         // The page switches its own colours; the menu just asks it to.
-        'checkUpdates:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.checkUpdates()', null); } catch (e) { /* page not ready */ } } },
-        'toggleTheme:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()', null); } catch (e) { /* page not ready */ } } },
+        'checkUpdates:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.checkUpdates()', DONE); } catch (e) { /* page not ready */ } } },
+        'toggleTheme:': { types: ['void', ['id']], implementation: function () { try { G.web.evaluateJavaScriptCompletionHandler('window.VRXEditorUI && window.VRXEditorUI.toggleTheme()', DONE); } catch (e) { /* page not ready */ } } },
         'showAbout:': { types: ['void', ['id']], implementation: function () {
           var v = appVersion(G.res);
           sa().displayAlert('VRX Editor ' + v, { message: 'For Zaxcom VRX receivers over USB · not made by Zaxcom.\nBy GFS Sound.\n\nSettings, presets and the log are in ~/Library/Application Support/VRX Editor.', buttons: ['OK'] });
