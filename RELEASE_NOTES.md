@@ -2,6 +2,10 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
+## 0.1.6
+- **Mac: "Choose .uf2 file…" opens the file window again.** In the Mac app it did nothing; Windows and Linux weren't affected.
+- **Mac: File › Check for Updates and View › Daylight Mode no longer close the app.**
+
 ## 0.1.5
 - **Updates by itself.** From this version on, VRX Editor checks GitHub when it starts and offers each new version, with what's new. Update Now downloads it, closes, swaps itself and opens again; your presets and settings stay. Also File › Check for Updates. (0.1.4 and older need this one download by hand.)
 - **Write to All, or Write to Selected:** Write to Selected opens a list of the connected units to tick; the others keep their own settings.
