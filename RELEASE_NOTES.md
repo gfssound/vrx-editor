@@ -5,6 +5,8 @@ Each version's section is put on its GitHub release page by `.github/workflows/r
 ## 0.1.6
 - **Mac: "Choose .uf2 file…" opens the file window again.** In the Mac app it did nothing; Windows and Linux weren't affected.
 - **Mac: File › Check for Updates and View › Daylight Mode no longer close the app.**
+- **Mac: View › Reload (⌘R) works.** It did nothing before. And if the window's page ever stops (a WebKit crash), it now loads again by itself instead of going blank.
+- Every release is now checked by opening each download's real window (Mac Apple Silicon, Mac Intel, Windows, Linux) and going through every tab, button, pop-up, menu item and pathway (writes, presets, names, firmware install, updates) with simulated units, before it's published.
 
 ## 0.1.5
 - **Updates by itself.** From this version on, VRX Editor checks GitHub when it starts and offers each new version, with what's new. Update Now downloads it, closes, swaps itself and opens again; your presets and settings stay. Also File › Check for Updates. (0.1.4 and older need this one download by hand.)
