@@ -24,7 +24,7 @@ function makeUf2(file, blocks) {
   }
   fs.writeFileSync(file, buf);
 }
-const fw = path.join(tmp, 'VRX-414.uf2'); makeUf2(fw, 800);
+const fw = path.join(tmp, 'VRX-414.uf2'); makeUf2(fw, +process.env.VRX_WALK_BLOCKS || 7704); // 7704 blocks = 3.9 MB, the size of Zaxcom's VRX-414.uf2
 const drive = path.join(tmp, 'RPI-RP2'); fs.mkdirSync(drive);
 fs.writeFileSync(path.join(drive, 'INFO_UF2.TXT'), 'UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n');
 const out = path.join(tmp, 'result.txt');
