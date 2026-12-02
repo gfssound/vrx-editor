@@ -101,6 +101,9 @@ function kill() {
   if (!text && fs.existsSync(out + '.progress')) { const pl = fs.readFileSync(out + '.progress', 'utf8').split('\n'); console.log('--- app events ---\n' + pl.filter((l) => /\(app: /.test(l)).join('\n') + '\n--- got as far as ---\n' + pl.slice(-15).join('\n')); }
   kill();
   console.log(text || '(no result written)');
+  const appLog = process.platform === 'darwin' ? path.join(os.homedir(), 'Library/Application Support/VRX Editor/app.log')
+    : process.platform === 'win32' ? path.join(process.env.APPDATA || '', 'VRX Editor', 'app.log') : path.join(os.homedir(), '.config/vrx-editor/app.log');
+  try { console.log('--- app.log: chosen files ---\n' + fs.readFileSync(appLog, 'utf8').split('\n').filter((l) => /mac window:|page:|firmware: (opened|chosen)/.test(l)).slice(-12).join('\n')); } catch (e) { /* none */ }
   const copied = fs.readdirSync(drive).includes('VRX-414.uf2');
   const lines = text.split('\n');
   const fails = lines.filter((l) => /^FAIL /.test(l));
