@@ -25,8 +25,8 @@
   window.__vrxWalk = async function (opts) {
     opts = opts || {};
     var out = [], fails = 0, t0 = Date.now();
-    function ok(c, m) { out.push((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; return c; }
-    function note(m) { out.push('     ' + m); }
+    function ok(c, m) { out.push((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; if (opts.progress) try { opts.progress(out[out.length - 1]); } catch (e) { /* ignore */ } return c; }
+    function note(m) { out.push('     ' + m); if (opts.progress) try { opts.progress(out[out.length - 1]); } catch (e) { /* ignore */ } }
     var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
     async function until(fn, ms) { var end = Date.now() + (ms || 8000); while (Date.now() < end) { try { var v = fn(); if (v) return v; } catch (e) { /* not yet */ } await sleep(100); } return null; }
     var norm = function (s) { return String(s || '').replace(/\s+/g, ' ').trim(); };

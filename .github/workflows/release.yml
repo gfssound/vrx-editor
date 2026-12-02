@@ -76,6 +76,9 @@ jobs:
       - name: Open the app's window and go through every button, pathway and menu
         if: matrix.arch == 'arm64'
         run: node test/app_walk.js "build/VRX Editor.app"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: 'walk-screen-${{ matrix.arch }}', path: walk-screen.png, if-no-files-found: ignore }
       - name: Check the update helper on a stand-in app
         run: node test/update_test.js
       - uses: actions/upload-artifact@v4

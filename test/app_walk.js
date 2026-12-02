@@ -58,6 +58,8 @@ function kill() {
   const text = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
   await new Promise((r) => setTimeout(r, 3000)); // let the app quit by itself
   const stillRunning = exited == null;
+  if (!text && process.platform === 'darwin' && stillRunning) { try { execFileSync('screencapture', ['-x', path.resolve('walk-screen.png')]); console.log('screenshot: walk-screen.png'); } catch (e) { /* no screen */ } }
+  if (!text && fs.existsSync(out + '.progress')) console.log('--- got as far as ---\n' + fs.readFileSync(out + '.progress', 'utf8').split('\n').slice(-15).join('\n'));
   kill();
   console.log(text || '(no result written)');
   const copied = fs.readdirSync(drive).includes('VRX-414.uf2');

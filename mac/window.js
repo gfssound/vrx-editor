@@ -29,6 +29,11 @@ function findNode(res) {
 // app crashes ("null is not an object").
 function DONE() { /* nothing to do */ }
 
+function appendText(p, t) {
+  var h = $.NSFileHandle.fileHandleForWritingAtPath(p);
+  if (!h || h.isNil()) return writeText(p, t);
+  h.seekToEndOfFile; h.writeData($(t).dataUsingEncoding($.NSUTF8StringEncoding)); h.closeFile;
+}
 function envVar(k) { var v = $.NSProcessInfo.processInfo.environment.objectForKey(k); return (!v || v.isNil()) ? '' : v.js; }
 function appVersion(res) {
   try { var b = JSON.parse(readText(res + '/app/build.json')); if (b.version) return b.version; } catch (e) { /* no stamp */ }
@@ -78,7 +83,7 @@ var SELFTEST_RUN = [
   '  function dlg() { return [].slice.call(document.querySelectorAll("[role=dialog]")).filter(function (d) { return !/CHECKING/i.test(d.getAttribute("aria-label") || ""); })[0]; }',
   '  async function run() {',
   '    var out = [];',
-  '    function ok(c, m) { out.push((c ? "PASS " : "FAIL ") + m); }',
+  '    function ok(c, m) { out.push((c ? "PASS " : "FAIL ") + m); post({ op: "progress", text: out[out.length - 1] }); }',
   '    if (sessionStorage.getItem("vrxSelftest")) {',
   '      out = JSON.parse(sessionStorage.getItem("vrxSelftest")); sessionStorage.removeItem("vrxSelftest");',
   '      ok(await until(function () { return /VRX CONNECTED/.test(document.body.innerText); }, 20000), "menu View › Reload: page reloads and connects again");',
@@ -86,7 +91,8 @@ var SELFTEST_RUN = [
   '      ok(ping, "server still answering");',
   '      return post({ op: "selftest", text: out.join("\\n") });',
   '    }',
-  '    out.push(await window.__vrxWalk({}));',
+  '    post({ op: "progress", text: "page loaded; walk starting" });',
+  '    out.push(await window.__vrxWalk({ progress: function (l) { post({ op: "progress", text: l }); } }));',
   '    var t0 = theme();',
   '    post({ op: "menu", which: "toggleTheme" }); ok(await until(function () { return theme() !== t0; }, 3000), "menu View › Daylight Mode");',
   '    post({ op: "menu", which: "toggleTheme" }); await until(function () { return theme() === t0; }, 3000);',
@@ -198,6 +204,7 @@ function run() {
           var m = {}; try { m = ObjC.deepUnwrap(msg.body) || {}; } catch (e) { /* not ours */ }
           if (m.op === 'pick') { try { pickFiles(m); } catch (e) { sa().displayAlert('Couldn\u2019t open the file', { message: String(e), buttons: ['OK'] }); } }
           else if (m.op === 'menu' && G.selftestWalk && ['toggleTheme', 'checkUpdates', 'showAbout', 'showLogFolder', 'reloadPage'].indexOf(m.which) >= 0) G.helper[m.which](null);
+          else if (m.op === 'progress' && G.selftestOut) appendText(G.selftestOut + '.progress', String(m.text) + '\n');
           else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text)); $.NSApplication.sharedApplication.terminate(null); }
         } },
         'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },
