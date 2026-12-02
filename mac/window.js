@@ -77,7 +77,8 @@ var SELFTEST_SCRIPT = [
   '    if (Date.now() - t0 > 60000) return send("TIMEOUT at step " + step + "\\n" + body);',
   '    if (step === 0) { var tab = [].slice.call(document.querySelectorAll("[role=tab]")).filter(function (x) { return /FIRMWARE/i.test(x.textContent); })[0]; if (tab) { tab.click(); step = 1; } }',
   '    else if (step === 1) { var inp = document.querySelector("input[type=file]"); if (inp) { inp.click(); step = 2; } }',
-  '    else if (/Checked: all/i.test(body)) return send("PICKED\\n" + body);',
+  '    else if (step === 2 && /Checked: all/i.test(body)) { step = 3; window.webkit.messageHandlers.vrx.postMessage({ op: "menu", which: "toggleTheme" }); }',
+  '    else if (step === 3 && document.documentElement.getAttribute("data-theme") === "light") return send("PICKED\\nTHEME light (View \u203a Daylight Mode ran)\\n" + body);',
   '    setTimeout(tick, 300);',
   '  }',
   '  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", tick); else tick();',
@@ -174,6 +175,7 @@ function run() {
         'userContentController:didReceiveScriptMessage:': { types: ['void', ['id', 'id']], implementation: function (ucc, msg) {
           var m = {}; try { m = ObjC.deepUnwrap(msg.body) || {}; } catch (e) { /* not ours */ }
           if (m.op === 'pick') { try { pickFiles(m); } catch (e) { sa().displayAlert('Couldn\u2019t open the file', { message: String(e), buttons: ['OK'] }); } }
+          else if (m.op === 'menu' && G.selftest && m.which === 'toggleTheme') G.helper.toggleTheme(null);
           else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text)); $.NSApplication.sharedApplication.terminate(null); }
         } },
         'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },

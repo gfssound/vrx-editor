@@ -21,8 +21,9 @@ VRX_SELFTEST_PICK="$T/VRX-414.uf2" VRX_SELFTEST_OUT="$T/out.txt" "$APP/Contents/
 PID=$!
 for i in $(seq 1 120); do [ -s "$T/out.txt" ] && break; kill -0 $PID 2>/dev/null || break; sleep 1; done
 sleep 1; kill $PID 2>/dev/null
-if [ -s "$T/out.txt" ] && head -1 "$T/out.txt" | grep -q '^PICKED' && grep -q 'VRX-414.uf2' "$T/out.txt" && grep -q '4\.14' "$T/out.txt"; then
+if [ -s "$T/out.txt" ] && head -1 "$T/out.txt" | grep -q '^PICKED' && grep -q 'VRX-414.uf2' "$T/out.txt" && grep -q '4\.14' "$T/out.txt" && grep -q '^THEME light' "$T/out.txt"; then
   echo "PASS Mac window: Choose .uf2 file… picked VRX-414.uf2 and the page checked it"
+  echo "PASS Mac window: View › Daylight Mode ran without crashing"
   exit 0
 fi
 echo "FAIL Mac window: the file didn't reach the page"
