@@ -143,18 +143,6 @@ const gh = http.createServer((req, res) => {
       '-Status', path.join(d, 'status2.txt'), '-Zip', path.join(d, ASSET), '-AppDir', where.dir, '-Pids', '', '-NoLaunch'], { encoding: 'utf8', timeout: 120000 });
     console.log('--- foreground run: exit', r.status, r.error ? r.error.message : '', '\nstdout:', r.stdout, '\nstderr:', r.stderr);
     try { console.log('status2:', fs.readFileSync(path.join(d, 'status2.txt'), 'utf8')); } catch (e) { console.log('(no status2)'); }
-    // Which ways of starting a background PowerShell actually run here?
-    const probe = path.join(d, 'probe.ps1');
-    fs.writeFileSync(probe, "param([string]$Out) [IO.File]::WriteAllText($Out, 'ran')\r\n");
-    const ways = {
-      detachedIgnore: (o) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', probe, '-Out', o], { detached: true, stdio: 'ignore', windowsHide: true }),
-      detachedFiles: (o) => { const f = fs.openSync(o + '.log', 'a'); return spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', probe, '-Out', o], { detached: true, stdio: ['ignore', f, f], windowsHide: true }); },
-      detachedHiddenStyle: (o) => spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', probe, '-Out', o], { detached: true, stdio: 'ignore', windowsHide: true }),
-      cmdStart: (o) => spawn('cmd.exe', ['/c', 'start', '""', '/b', 'powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', probe, '-Out', o], { detached: true, stdio: 'ignore', windowsHide: true })
-    };
-    for (const k of Object.keys(ways)) { const o = path.join(d, 'probe-' + k + '.txt'); try { ways[k](o).unref(); } catch (e) { console.log('probe', k, 'spawn error', e.message); } }
-    const t0 = Date.now(); while (Date.now() - t0 < 15000) { await sleep(500); }
-    for (const k of Object.keys(ways)) console.log('probe', k, fs.existsSync(path.join(d, 'probe-' + k + '.txt')) ? 'RAN' : 'did not run');
     console.log('--- update.ps1 first lines ---\n' + fs.readFileSync(path.join(d, 'update.ps1'), 'utf8').split('\n').slice(0, 4).join('\n'));
   }
   ok(check(), 'app swapped for the new version (' + KIND + ')');

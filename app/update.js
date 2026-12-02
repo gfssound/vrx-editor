@@ -270,9 +270,13 @@ function create(opts) {
       } else {
         const h = path.join(dir, 'update.ps1');
         fs.writeFileSync(h, '﻿' + HELPER_PS1);
-        child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', h,
-          '-Status', statusFile, '-Zip', file, '-AppDir', here.dir, '-Pids', pids].concat(launch === false ? ['-NoLaunch'] : []),
-          { detached: true, stdio: io, windowsHide: true });
+        // Started through "cmd /c start": a PowerShell started straight from here (detached) doesn't run on Windows
+        // (seen on GitHub's Windows machines). Its output goes to helper.log through PowerShell itself.
+        const q = (x) => '"' + String(x).replace(/"/g, '') + '"';
+        const ps = ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', q(h), '-Status', q(statusFile), '-Zip', q(file),
+          '-AppDir', q(here.dir), '-Pids', q(pids)].concat(launch === false ? ['-NoLaunch'] : []).join(' ');
+        child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', '"start "" /b ' + ps + ' >> ' + q(path.join(dir, 'helper.log')) + ' 2>&1"'],
+          { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true });
       }
       child.on('error', (e) => { log('update: helper didn’t start:', e.message); fs.appendFileSync(path.join(dir, 'helper.log'), 'start failed: ' + e.message + '\n'); });
       child.unref();
