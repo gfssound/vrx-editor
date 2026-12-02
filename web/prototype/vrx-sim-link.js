@@ -305,6 +305,26 @@
     // Firmware: check a .uf2 file; copy it to a VRX in update mode.
     fwCheck: function (buf, name) { return parseUf2(buf, name); },
     fwNotes: function (text, version) { return notesFor(text, version); },
+    // Zaxcom's .zip as downloaded: the browser's own unzip (the app does this in its server, app/fwzip.js).
+    fwUnzip: async function (file) {
+      var b = new Uint8Array(await file.arrayBuffer()), dv = new DataView(b.buffer), out = [], e = -1;
+      for (var i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+      if (dv.getUint32(0, true) !== 0x04034b50 || e < 0) throw new Error(file.name + ' isn’t a complete .zip file.');
+      var n = dv.getUint16(e + 10, true), p = dv.getUint32(e + 16, true);
+      for (var k = 0; k < n; k++) {
+        var method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nlen = dv.getUint16(p + 28, true);
+        var full = new TextDecoder().decode(b.subarray(p + 46, p + 46 + nlen)), local = dv.getUint32(p + 42, true);
+        p += 46 + nlen + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+        var name = full.split(/[\\/]/).pop();
+        if (!/\.(uf2|txt)$/i.test(name) || /__MACOSX/.test(full)) continue;
+        var start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true), raw = b.slice(start, start + csize);
+        var bytes = method === 0 ? raw.buffer : await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+        out.push({ name: name, bytes: bytes });
+      }
+      if (!out.some(function (f) { return /\.uf2$/i.test(f.name); })) throw new Error('There’s no .uf2 firmware file in ' + file.name + '.');
+      return out;
+    },
+    note: function () { /* the app logs these */ },
     fwSample: function (kind) { var s = SAMPLES[kind]; return s ? { name: s.name, bytes: s.make() } : null; },
     fwInstall: function (driveId, buf, name) {
       var d = fw.drives.filter(function (y) { return y.id === driveId; })[0];
