@@ -2,6 +2,11 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
+## 0.1.9
+- **Mac: a VRX plugged in through a USB hub is recognised straight away.** Before, its port was sometimes taken for the hub's (e.g. "GenesysLogic USB2.1 Hub") and the VRX only showed up a scan or more later.
+- Firmware tab: a VRX in update mode is shown as **VRX in Update Mode**.
+- **Compare compares against the editor.** Any unit setting that isn't what's in the editor is highlighted, each unit's name says how many differ (or "matches editor"), and Only Differences shows those rows. Works with one unit connected too.
+
 ## 0.1.8
 - **Mac: one File menu.** The menu bar is now File · Edit · View · Window, each once. The Mac app's leftover empty menus (a second File and View, Format, Help, and Settings…) are gone. File has About, Check for Updates and Close Window (⌘W).
 - Every release now also checks the menu bar itself: no menu twice, and every item where it belongs.

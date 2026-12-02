@@ -81,7 +81,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 0 2px 6px">
 <h2 style="margin: 0; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 19px; font-weight: 700; letter-spacing: 0.12em; color: var(--c-e2e4e8, #e2e4e8)">COMPARE UNITS</h2>
 <span style="padding: 3px 10px; border-radius: 999px; border: 1px solid {{cmpChipBorder}}; color: {{cmpChipFg}}; font-size: 12px; font-weight: 700">{{cmpSummary}}</span>
-<span style="font-size: 12px; color: var(--c-8d929a, #8d929a)">Channels: D delay · V voting · E enable. Tap a unit's name to load it.</span>
+<span style="font-size: 12px; color: var(--c-8d929a, #8d929a)">Highlighted: differs from what's in the editor. Channels: D delay · V voting · E enable. Tap a unit's name to load it.</span>
 <button type="button" onClick="{{toggleDiffOnly}}" aria-pressed="{{diffOnly}}" style="margin-left: auto; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px 0 10px; border-radius: 6px; border: 1px solid var(--c-50545a, #50545a); background: var(--c-2a2c30, #2a2c30); color: var(--c-eceef1, #eceef1); font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; cursor: pointer"><span aria-hidden="true" style="width: 18px; height: 18px; border-radius: 4px; border: 1px solid {{diffBoxBorder}}; background: {{diffBoxBg}}; color: var(--c-000000, #000000); font-size: 13px; line-height: 18px; text-align: center">{{diffMark}}</span>ONLY DIFFERENCES</button>
 </div>
 <sc-if value="{{noUnits}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 18px 14px; border-radius: 8px; border: 1px dashed var(--c-ff5c5c, #ff5c5c); background: var(--c-2a1a1a, #2a1a1a); color: var(--c-ffb3b3, #ffb3b3); font-size: 15px; font-weight: 600"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: var(--c-ff4d4d, #ff4d4d)"></span>No VRX connected. Plug in a VRX to compare settings.</div></sc-if>
@@ -89,14 +89,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div role="table" aria-label="Settings on each VRX" style="display: flex; flex-direction: column; gap: 3px">
 <div role="row" style="display: grid; grid-template-columns: {{cmpCols}}; gap: 6px; align-items: end; padding: 0 10px 4px 13px; font-size: 10px; letter-spacing: 0.08em; color: var(--c-8d929a, #8d929a)">
 <span role="columnheader">SETTING</span>
-<sc-for list="{{cmpHeads}}" as="h" hint-placeholder-count="3"><button type="button" role="columnheader" onClick="{{h.load}}" aria-label="Load settings from {{h.name}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 40px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-00d2ff, #00d2ff); font-family: inherit; text-align: left; cursor: pointer"><span style="font-size: 13px; font-weight: 700">{{h.name}}</span><span style="font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-8d929a, #8d929a)">VRX {{h.num}} · LOAD</span></button></sc-for>
+<sc-for list="{{cmpHeads}}" as="h" hint-placeholder-count="3"><button type="button" role="columnheader" onClick="{{h.load}}" aria-label="Load settings from {{h.name}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 40px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-00d2ff, #00d2ff); font-family: inherit; text-align: left; cursor: pointer"><span style="font-size: 13px; font-weight: 700">{{h.name}}</span><span title="{{h.diffTitle}}" style="font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-8d929a, #8d929a)">VRX {{h.num}} · {{h.diffText}} · LOAD</span></button></sc-for>
 <span role="columnheader" style="padding-left: 8px">IN EDITOR</span>
 </div>
 <sc-for list="{{cmpRows}}" as="r" hint-placeholder-count="12">
 <sc-if value="{{r.isHead}}" hint-placeholder-val="{{false}}"><div style="padding: 8px 13px 2px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.12em; color: var(--c-8d929a, #8d929a)">{{r.label}}</div></sc-if>
 <sc-if value="{{r.isRow}}" hint-placeholder-val="{{true}}"><div role="row" style="display: grid; grid-template-columns: {{cmpCols}}; gap: 6px; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 6px; border-left: 3px solid {{r.mark}}; background: {{r.bg}}">
 <span role="rowheader" style="font-size: 13px; color: var(--c-d9dce0, #d9dce0)">{{r.label}}</span>
-<sc-for list="{{r.cells}}" as="x" hint-placeholder-count="3"><span role="cell" style="padding-left: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: {{x.fw}}; color: {{x.color}}; white-space: pre">{{x.v}}</span></sc-for>
+<sc-for list="{{r.cells}}" as="x" hint-placeholder-count="3"><span role="cell" title="{{x.title}}" style="padding-left: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: {{x.fw}}; color: {{x.color}}; white-space: pre">{{x.v}}</span></sc-for>
 <span role="cell" style="padding-left: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: {{r.edColor}}; white-space: pre">{{r.ed}}</span>
 </div></sc-if>
 </sc-for>
@@ -559,22 +559,25 @@ class Component extends DCLogic {
       tabs: [tab('settings', 'SETTINGS'), tab('compare', 'COMPARE'), tab('units', 'UNIT NAMES'), tab('firmware', 'FIRMWARE')],
       isSettings: st.tab === 'settings', isUnits: st.tab === 'units', isCompare: st.tab === 'compare', isFirmware: st.tab === 'firmware', hasUnits: total > 0,
       ...(() => {
-        // Compare: one row per setting, one column per connected unit, plus what's in the editor.
+        // Compare: one row per setting, one column per connected unit, plus what's in the editor. The editor is
+        // the reference: a unit's value that isn't what the editor has is highlighted (a channel a unit
+        // doesn't have, shown —, isn't counted).
         const NICE = { FM_ANALOG: 'FM ANALOG', BOOST_LOW: '+3', BOOST_HIGH: '+6', COMPANDER1: 'COMP 1', COMPANDER2: 'COMP 2', MED: 'MEDIUM' };
         const fmt = (k, x) => (typeof x === 'boolean' ? (x ? 'ON' : 'OFF') : k === 'delayMs' ? x + ' ms' : NICE[x] || String(x));
         const chFmt = (c) => (c.f / 1000).toFixed(3) + '  ' + (c.delay ? 'D' : '–') + ' ' + (c.voting ? 'V' : '–') + ' ' + (c.enable ? 'E' : '–');
         const rowsOut = [];
         let differing = 0, totalRows = 0;
+        const unitDiffs = liveUnits.map(() => 0);
         const addRow = (label, vals, ed, edBase) => {
           totalRows++;
-          const count = {}; vals.forEach((x) => { count[x] = (count[x] || 0) + 1; });
-          const major = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
-          const differs = Object.keys(count).length > 1;
+          const off = vals.map((x) => x !== '—' && x !== ed);
+          off.forEach((o, i) => { if (o) unitDiffs[i]++; });
+          const differs = off.some(Boolean);
           if (differs) differing++;
           if (st.diffOnly && !differs) return;
           rowsOut.push({
             isRow: true, isHead: false, label, mark: differs ? 'var(--c-f5b51c, #f5b51c)' : 'transparent', bg: differs ? 'rgba(245,181,28,0.10)' : 'var(--c-2a2c30, #2a2c30)',
-            cells: vals.map((x) => ({ v: x, color: differs && x !== major ? 'var(--c-f5b51c, #f5b51c)' : 'var(--c-d9dce0, #d9dce0)', fw: differs && x !== major ? '800' : '500' })),
+            cells: vals.map((x, i) => ({ v: x, title: off[i] ? 'Differs from the editor (' + ed.trim() + ')' : '', color: off[i] ? 'var(--c-f5b51c, #f5b51c)' : 'var(--c-d9dce0, #d9dce0)', fw: off[i] ? '800' : '500' })),
             ed, edColor: ed !== edBase ? 'var(--c-ff6b6b, #ff6b6b)' : 'var(--c-8d929a, #8d929a)'
           });
         };
@@ -594,9 +597,13 @@ class Component extends DCLogic {
         };
         return {
           cmpCols: '170px repeat(' + (liveUnits.length + 1) + ', minmax(0, 1fr))',
-          cmpHeads: liveUnits.map((u, i) => ({ num: i + 1, name: u.savedName, load: () => loadUnit(i) })),
+          cmpHeads: liveUnits.map((u, i) => ({
+            num: i + 1, name: u.savedName, load: () => loadUnit(i),
+            diffText: unitDiffs[i] ? unitDiffs[i] + (unitDiffs[i] === 1 ? ' DIFFERENCE' : ' DIFFERENCES') : 'MATCHES EDITOR',
+            diffTitle: unitDiffs[i] ? unitDiffs[i] + ' setting' + (unitDiffs[i] === 1 ? '' : 's') + ' differ from the editor' : 'Same as the editor'
+          })),
           cmpRows: rowsOut,
-          cmpSummary: total < 2 ? (total ? 'Only one unit connected' : '') : differing ? differing + ' of ' + totalRows + ' settings differ' : 'All ' + total + ' units match',
+          cmpSummary: !total ? '' : differing ? differing + ' of ' + totalRows + ' settings differ from the editor' : (total === 1 ? 'The unit matches' : 'All ' + total + ' units match') + ' the editor',
           cmpChipBorder: differing ? 'var(--c-c98a12, #c98a12)' : 'var(--c-3f7a52, #3f7a52)', cmpChipFg: differing ? 'var(--c-f5b51c, #f5b51c)' : 'var(--c-6fdc8f, #6fdc8f)',
           diffOnly: st.diffOnly, diffMark: st.diffOnly ? '✓' : '', diffBoxBg: st.diffOnly ? accent : 'transparent', diffBoxBorder: st.diffOnly ? accent : 'var(--c-6b7077, #6b7077)',
           toggleDiffOnly: () => this.setState({ diffOnly: !this.state.diffOnly })

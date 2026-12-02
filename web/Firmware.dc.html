@@ -171,7 +171,7 @@ class Component extends DCLogic {
       const pct = Math.round((d.progress || 0) * 100);
       return {
         volume: d.volume, info: d.infoText, file: d.file,
-        title: d.likely ? 'VRX in update mode (probably ' + d.likely + ')' : 'VRX in update mode',
+        title: 'VRX in Update Mode',
         sub: d.likely ? 'Drive ' + d.volume + ' appeared just after ' + d.likely + ' left the list.' : 'Drive ' + d.volume + '. Any Raspberry Pi RP2040 board looks the same: make sure it’s the VRX.',
         ready: d.state === 'ready', copying: d.state === 'copying', pct, pctText: pct + '%',
         cant: d.state === 'ready' && !!cantWhy, cantWhy,

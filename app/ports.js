@@ -8,20 +8,37 @@ const path = require('path');
 const { EventEmitter } = require('events');
 
 // macOS: the USB device tree (ioreg) names each device's maker and product and lists its serial port.
+// A serial port belongs to the nearest USB device above it in the tree. (Taking the first maker/product in a
+// whole printed subtree gave a VRX behind a hub the hub's name, e.g. "GenesysLogic USB2.1 Hub", until a later scan.)
+function parseIoreg(out) {
+  const found = [], seen = new Set(), stack = [];
+  let node = null;
+  out.split('\n').forEach((line) => {
+    const m = line.match(/^([ |]*)\+-o (.*?)\s+<class (\w+)/);
+    if (m) {
+      const depth = m[1].length;
+      while (stack.length && stack[stack.length - 1].depth >= depth) stack.pop();
+      node = { depth, usb: m[3] === 'IOUSBHostDevice' || m[3] === 'IOUSBDevice', props: {} };
+      stack.push(node);
+      return;
+    }
+    const p = node && line.match(/"([^"]+)" = "([^"]*)"/);
+    if (!p) return;
+    if (p[1] === 'IOCalloutDevice') {
+      const dev = [...stack].reverse().find((n) => n.usb);
+      const g = (a, b) => (dev && (dev.props[a] || dev.props[b])) || '';
+      if (!seen.has(p[2])) {
+        seen.add(p[2]);
+        found.push({ path: p[2], vendor: g('USB Vendor Name', 'kUSBVendorString'), product: g('USB Product Name', 'kUSBProductString'), serial: g('USB Serial Number', 'kUSBSerialNumberString') });
+      }
+    } else if (!(p[1] in node.props)) node.props[p[1]] = p[2];
+  });
+  return found;
+}
 function listMac(cb) {
   execFile('ioreg', ['-r', '-c', 'IOUSBHostDevice', '-l', '-w0'], { maxBuffer: 16 * 1024 * 1024 }, (err, out) => {
     if (err) return cb(err, []);
-    const found = [];
-    // Each matched device starts a new tree at column 0 ("+-o Name@…").
-    out.split(/\n(?=\+-o )/).forEach((chunk) => {
-      const get = (key) => { const m = chunk.match(new RegExp('"' + key + '" = "([^"]*)"')); return m ? m[1] : ''; };
-      const vendor = get('USB Vendor Name') || get('kUSBVendorString');
-      const product = get('USB Product Name') || get('kUSBProductString');
-      const serial = get('USB Serial Number') || get('kUSBSerialNumberString');
-      const callouts = [...chunk.matchAll(/"IOCalloutDevice" = "([^"]*)"/g)].map((m) => m[1]);
-      callouts.forEach((p) => found.push({ path: p, vendor, product, serial }));
-    });
-    cb(null, found);
+    cb(null, parseIoreg(out));
   });
 }
 
@@ -164,6 +181,7 @@ class SerialPort extends EventEmitter {
 }
 
 module.exports = {
+  parseIoreg,
   scan, isVrx,
   SerialPort: process.platform === 'win32' ? WinSerialPort : SerialPort,
   serialLibrary: () => (process.platform !== 'win32' ? 'system (stty)' : serialLib() ? 'serialport' : 'missing: ' + serialLibError),

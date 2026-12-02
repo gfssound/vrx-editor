@@ -163,6 +163,13 @@
     // ---- 6. Compare ----
     ok(await tab('COMPARE'), 'COMPARE tab');
     ok(!!all('[role=table]')[0], 'comparison table shown');
+    var flagged = function () { return all('[role=cell]').filter(function (c) { return /^Differs from the editor/.test(c.title || ''); }); };
+    ok(/match(es)? the editor/.test(body()), 'units match the editor after Write to All: ' + (norm(body()).match(/[^.]*the editor/) || [''])[0].slice(-60));
+    await tab('SETTINGS'); pick('Squelch', 'HIGH'); await sleep(200); await tab('COMPARE');
+    ok(/1 of \d+ settings differ from the editor/.test(body()) && flagged().length === 2, 'editor change flagged on both units: ' + flagged().map(function (c) { return c.textContent + ' (' + c.title + ')'; }).join(', '));
+    ok(all('[role=columnheader]').filter(function (h) { return /1 DIFFER/.test(h.textContent); }).length === 2, 'each unit header says 1 DIFFER');
+    await tab('SETTINGS'); pick('Squelch', 'LOW'); await sleep(200); await tab('COMPARE');
+    ok(flagged().length === 0 && /match(es)? the editor/.test(body()), 'and back to matching');
     checkErrors('Compare');
 
     // ---- 7. Daylight mode, both ways ----
@@ -213,6 +220,7 @@
       }
       if (opts.drive !== false) {
         var inst = await until(function () { return all('button').filter(function (b) { return /^INSTALL 4\.14$/.test(norm(b.textContent)) && !b.disabled; })[0]; }, 12000);
+        ok(/VRX in Update Mode/.test(body()), 'update-mode drive labelled "VRX in Update Mode"');
         {
           if (!inst) all('button').filter(function (b) { return /INSTALL/.test(b.textContent); }).forEach(function (b) { note('install button: "' + norm(b.textContent) + '" disabled=' + b.disabled + ' title="' + (b.title || '') + '"'); });
           if (!inst) note('firmware page: ' + norm(body()).split('(RP2040)').slice(1).join(' ').slice(0, 700));
