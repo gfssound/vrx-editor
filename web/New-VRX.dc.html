@@ -112,7 +112,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <sc-if value="{{noUnits}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 18px 14px; border-radius: 8px; border: 1px dashed var(--c-ff5c5c, #ff5c5c); background: var(--c-2a1a1a, #2a1a1a); color: var(--c-ffb3b3, #ffb3b3); font-size: 15px; font-weight: 600"><span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: var(--c-ff4d4d, #ff4d4d)"></span>No VRX connected. Plug in a VRX and it will appear here.</div></sc-if>
 <sc-for list="{{units}}" as="u" hint-placeholder-count="3">
 <div style="display: grid; grid-template-columns: 40px 60px minmax(0, 1fr) 110px 70px 190px 80px; gap: 10px; align-items: center; padding: 8px 10px; background: var(--c-34373b, #34373b); border: 1px solid {{u.border}}; border-radius: 8px; animation: {{u.anim}}">
-<button type="button" onClick="{{u.toggle}}" aria-pressed="{{u.send}}" aria-label="Send settings to {{u.savedName}}" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{u.boxBorder}}; background: {{u.boxBg}}; color: var(--c-000000, #000000); font-size: 16px; font-weight: 800; cursor: pointer">{{u.mark}}</button>
+<button type="button" onClick="{{u.toggle}}" aria-pressed="{{u.send}}" aria-label="Send settings to {{u.savedName}}" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{u.boxBorder}}; background: {{u.boxBg}}; color: var(--vx-on-accent, var(--c-000000, #000000)); font-size: 16px; font-weight: 800; cursor: pointer">{{u.mark}}</button>
 <span style="font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 0.06em; color: var(--c-b9bdc4, #b9bdc4)">VRX {{u.num}}</span>
 <input value="{{u.name}}" onChange="{{u.onName}}" maxlength="15" aria-label="Name of VRX serial {{u.serial}}" style="min-width: 0; min-height: 36px; border-radius: 6px; border: 1px solid {{u.nameBorder}}; background: var(--c-1d1f22, #1d1f22); color: var(--c-00d2ff, #00d2ff); font-size: 15px; font-weight: 700; padding: 0 10px; font-family: inherit">
 <button type="button" onClick="{{u.saveName}}" disabled="{{u.noSave}}" style="min-height: 36px; border-radius: 6px; border: 1px solid {{u.saveBorder}}; background: {{u.saveBg}}; color: {{u.saveFg}}; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 0.06em; opacity: {{u.saveOpacity}}; cursor: pointer">SAVE NAME</button>
@@ -143,7 +143,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div style="display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--c-33363b, #33363b)">
 <span style="flex: 1"></span>
 <button type="button" onClick="{{closeSel}}" style="min-height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-eceef1, #eceef1); font-weight: 700; font-family: inherit; cursor: pointer">Cancel</button>
-<button type="button" onClick="{{writeSel}}" disabled="{{selNoneOn}}" style="min-height: 42px; padding: 0 20px; border-radius: 8px; border: 0; background: var(--c-00d2ff, #00d2ff); color: var(--c-000000, #000000); font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.06em; opacity: {{selBtnOpacity}}; cursor: pointer">{{selBtn}}</button>
+<button type="button" onClick="{{writeSel}}" disabled="{{selNoneOn}}" style="min-height: 42px; padding: 0 20px; border-radius: 8px; border: 0; background: var(--c-00d2ff, #00d2ff); color: var(--vx-on-accent, var(--c-000000, #000000)); font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.06em; opacity: {{selBtnOpacity}}; cursor: pointer">{{selBtn}}</button>
 </div>
 </div>
 </div>
@@ -165,7 +165,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <button type="button" onClick="{{pDelete}}" disabled="{{pNoSel}}" style="min-height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--c-8a2b2b, #8a2b2b); background: transparent; color: var(--c-ff8a8a, #ff8a8a); font-weight: 700; font-family: inherit; opacity: {{pSelOpacity}}; cursor: pointer">Delete</button>
 <span style="flex: 1"></span>
 <button type="button" onClick="{{pStore}}" style="min-height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--c-45484d, #45484d); background: var(--c-2a2c30, #2a2c30); color: var(--c-eceef1, #eceef1); font-weight: 700; font-family: inherit; cursor: pointer">Store current</button>
-<button type="button" onClick="{{pRecall}}" disabled="{{pNoSel}}" style="min-height: 42px; padding: 0 20px; border-radius: 8px; border: 0; background: var(--c-00d2ff, #00d2ff); color: var(--c-000000, #000000); font-weight: 800; font-family: inherit; opacity: {{pSelOpacity}}; cursor: pointer">Recall</button>
+<button type="button" onClick="{{pRecall}}" disabled="{{pNoSel}}" style="min-height: 42px; padding: 0 20px; border-radius: 8px; border: 0; background: var(--c-00d2ff, #00d2ff); color: var(--vx-on-accent, var(--c-000000, #000000)); font-weight: 800; font-family: inherit; opacity: {{pSelOpacity}}; cursor: pointer">Recall</button>
 </div>
 </div>
 </div>
@@ -397,7 +397,7 @@ class Component extends DCLogic {
     const setEdit = (p) => this.setState({ edit: Object.assign({}, this.state.edit, p), warn: '' });
     const setChan = (ci, p) => setEdit({ channels: this.state.edit.channels.map((c, i) => (i === ci ? Object.assign({}, c, p) : c)) });
     const setUnit = (i, p) => this.setUnitUi(i, p);
-    const seg = (cur, opts, fn) => opts.map(([val, l]) => ({ label: l, on: cur === val, pick: () => fn(val), bg: cur === val ? accent : 'var(--c-1d1f22, #1d1f22)', fg: cur === val ? 'var(--c-000000, #000000)' : 'var(--c-c9ccd1, #c9ccd1)' }));
+    const seg = (cur, opts, fn) => opts.map(([val, l]) => ({ label: l, on: cur === val, pick: () => fn(val), bg: cur === val ? accent : 'var(--c-1d1f22, #1d1f22)', fg: cur === val ? 'var(--vx-on-accent, var(--c-000000, #000000))' : 'var(--c-c9ccd1, #c9ccd1)' }));
     const bad = Object.keys(st.raw).filter((k) => st.raw[k].bad);
     const CAPS = this.caps();
     const hexOk = (CAPS && !CAPS.encryption) || /^[0-9A-F]{6}$/.test(v.encryption);
@@ -477,7 +477,7 @@ class Component extends DCLogic {
           return {
             // A changed (not yet sent) switch gets a thick red ring and glow; a changed OFF also turns red.
             on, label: on ? 'ON' : 'OFF', aria: l + ', channel ' + (i + 1) + (chg ? ', not sent' : ''),
-            bg: on ? accent : chg ? 'var(--c-4a1717, #4a1717)' : 'var(--c-1d1f22, #1d1f22)', fg: on ? 'var(--c-000000, #000000)' : chg ? 'var(--c-ffb3b3, #ffb3b3)' : 'var(--c-8d929a, #8d929a)',
+            bg: on ? accent : chg ? 'var(--c-4a1717, #4a1717)' : 'var(--c-1d1f22, #1d1f22)', fg: on ? 'var(--vx-on-accent, var(--c-000000, #000000))' : chg ? 'var(--c-ffb3b3, #ffb3b3)' : 'var(--c-8d929a, #8d929a)',
             border: chg ? 'var(--c-ff4d4d, #ff4d4d)' : on ? accent : 'var(--c-50545a, #50545a)',
             glow: chg ? '0 0 0 2px rgba(255,77,77,0.45), 0 0 12px rgba(255,77,77,0.55)' : 'none',
             flip: () => setChan(i, { [k]: !on })
