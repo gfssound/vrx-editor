@@ -202,14 +202,28 @@ function run() {
     ObjC.registerSubclass({
       name: 'VRXEditorHelper',
       superclass: 'NSObject',
-      protocols: ['WKScriptMessageHandler'],
+      protocols: ['WKScriptMessageHandler', 'WKNavigationDelegate'],
       methods: {
         'userContentController:didReceiveScriptMessage:': { types: ['void', ['id', 'id']], implementation: function (ucc, msg) {
           var m = {}; try { m = ObjC.deepUnwrap(msg.body) || {}; } catch (e) { /* not ours */ }
           if (m.op === 'pick') { try { pickFiles(m); } catch (e) { sa().displayAlert('Couldn\u2019t open the file', { message: String(e), buttons: ['OK'] }); } }
-          else if (m.op === 'menu' && G.selftestWalk && ['toggleTheme', 'checkUpdates', 'showAbout', 'showLogFolder', 'reloadPage'].indexOf(m.which) >= 0) { if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: running ' + m.which + ')\n'); G.helper[m.which](null); }
+          else if (m.op === 'menu' && G.selftestWalk && ['toggleTheme', 'checkUpdates', 'showAbout', 'showLogFolder', 'reloadPage'].indexOf(m.which) >= 0) { if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: running ' + m.which + ')\n'); G.helper.performSelectorWithObjectAfterDelay(m.which + ':', null, 0.05); }
           else if (m.op === 'progress' && G.selftestOut) appendText(G.selftestOut + '.progress', String(m.text) + '\n');
           else if (m.op === 'selftest' && G.selftestOut) { writeText(G.selftestOut, String(m.text)); $.NSApplication.sharedApplication.terminate(null); }
+        } },
+        // The page's web process died (out of memory, a WebKit crash): load the page again instead of a blank window.
+        'webViewWebContentProcessDidTerminate:': { types: ['void', ['id']], implementation: function () {
+          if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: page process ended; reloading)\n');
+          G.web.loadRequest($.NSURLRequest.requestWithURL($.NSURL.URLWithString(G.url)));
+        } },
+        'webView:didFinishNavigation:': { types: ['void', ['id', 'id']], implementation: function () {
+          if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: page loaded)\n');
+        } },
+        'webView:didFailNavigation:withError:': { types: ['void', ['id', 'id', 'id']], implementation: function (w, n, err) {
+          if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: page load failed: ' + err.localizedDescription.js + ')\n');
+        } },
+        'webView:didFailProvisionalNavigation:withError:': { types: ['void', ['id', 'id', 'id']], implementation: function (w, n, err) {
+          if (G.selftestOut) appendText(G.selftestOut + '.progress', '     (app: page load failed: ' + err.localizedDescription.js + ')\n');
         } },
         'windowWillClose:': { types: ['void', ['id']], implementation: function () { $.NSApplication.sharedApplication.terminate(null); } },
         'reloadPage:': { types: ['void', ['id']], implementation: function () { G.web.reload; } },
@@ -235,6 +249,7 @@ function run() {
     }
     var web = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, 1300, 900), conf);
     web.setAutoresizingMask(2 | 16);
+    web.setNavigationDelegate(G.helper);
     try { web.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground'); } catch (e) { /* keep default */ }
     win.setContentView(web);
     if (!win.setFrameUsingName('VRXEditorMain')) win.center;
