@@ -29,8 +29,8 @@ body{margin:0;background:var(--c-1a1b1d, #1a1b1d)}
 <section aria-labelledby="fw-s1" style="background: var(--c-1b1c1f, #1b1c1f); border: 1px solid var(--c-34373c, #34373c); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
 <h3 id="fw-s1" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: var(--c-e2e4e8, #e2e4e8)"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: var(--c-33373d, #33373d); color: var(--c-e2e4e8, #e2e4e8); display: flex; align-items: center; justify-content: center; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800">1</span>FIRMWARE FILE</h3>
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
-<label class="fwpick" style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--c-00a9cc, #00a9cc); background: linear-gradient(180deg, var(--c-0f4c5c, #0f4c5c), var(--c-0b3946, #0b3946)); color: var(--c-dff8ff, #dff8ff); font-weight: 700; font-size: 14px; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#dff8ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5V13h12V5.5H8L6.5 3.5H2z"></path></svg>Choose .uf2 file…<input type="file" accept=".uf2,.txt" multiple onChange="{{pickFile}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
-<span style="font-size: 12px; color: var(--c-8d929a, #8d929a); flex: 1 1 220px">From Zaxcom. Pick VRX_Release_Notes.txt along with it (⌘-click) to see what's new.</span>
+<label class="fwpick" style="position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--c-00a9cc, #00a9cc); background: linear-gradient(180deg, var(--c-0f4c5c, #0f4c5c), var(--c-0b3946, #0b3946)); color: var(--c-dff8ff, #dff8ff); font-weight: 700; font-size: 14px; cursor: pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#dff8ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5.5V13h12V5.5H8L6.5 3.5H2z"></path></svg>Choose firmware…<input type="file" accept=".zip,.uf2,.txt" multiple onChange="{{pickFile}}" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer"></label>
+<span role="status" style="font-size: 12px; color: {{pickHintColor}}; flex: 1 1 220px">{{pickHint}}</span>
 </div>
 <sc-if value="{{hasSamples}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px; border: 1px dashed var(--c-8a6a1c, #8a6a1c); border-radius: 6px">
 <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--c-f5b51c, #f5b51c)">PROTOTYPE SAMPLES</span>
@@ -105,13 +105,43 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.link = (typeof window !== 'undefined' && window.GuiBridgeLink) || null;
-    this.state = { file: null, auto: false, err: '', started: {}, notesText: '', notesName: '' };
+    this.state = { file: null, auto: false, err: '', started: {}, notesText: '', notesName: '', busy: '', pickErr: '', fromZip: '' };
     if (this.link) this._unsub = this.link.subscribe(() => { this.autoInstall(); this.forceUpdate(); });
   }
   componentWillUnmount() { if (this._unsub) this._unsub(); }
   setFile(name, bytes) {
     const check = this.link.fwCheck(bytes, name);
     this.setState({ file: { name, bytes, check }, err: '' }, () => this.autoInstall());
+  }
+  // Files from the Choose button: Zaxcom's .zip as downloaded (the app takes the .uf2 and release notes out of it),
+  // or a .uf2, with or without the release notes .txt.
+  async takeFiles(files) {
+    const L = this.link;
+    const note = (t) => { try { if (L.note) L.note(t); } catch (e) { /* ignore */ } };
+    try {
+      let list = files.map((f) => ({ name: f.name, file: f }));
+      const zip = files.find((f) => /\.zip$/i.test(f.name));
+      let fromZip = '';
+      if (zip) {
+        if (!L.fwUnzip) throw new Error('Unzip ' + zip.name + ' and choose the .uf2 inside it.');
+        this.setState({ busy: 'Opening ' + zip.name + '…', pickErr: '' });
+        const got = await L.fwUnzip(zip);
+        list = list.filter((x) => x.file !== zip).concat(got);
+        fromZip = zip.name;
+      }
+      const read = async (x) => x.bytes || await x.file.arrayBuffer();
+      const fw = list.find((x) => /\.uf2$/i.test(x.name)) || list.find((x) => !/\.(txt|zip)$/i.test(x.name));
+      const notes = list.find((x) => /\.txt$/i.test(x.name));
+      if (!fw) throw new Error(notes ? 'That’s only the release notes: choose the .uf2 or Zaxcom’s .zip.' : 'Choose Zaxcom’s .zip or a .uf2 file.');
+      const buf = await read(fw);
+      const notesText = notes ? new TextDecoder().decode(await read(notes)) : '';
+      this.setState({ busy: '', pickErr: '', notesText, notesName: notes ? notes.name : '', fromZip });
+      this.setFile(fw.name, buf);
+      note('firmware file chosen: ' + fw.name + ' (' + buf.byteLength + ' bytes)' + (fromZip ? ' from ' + fromZip : '') + (notes ? ', notes ' + notes.name : ''));
+    } catch (err) {
+      this.setState({ busy: '', pickErr: err.message || String(err) });
+      note('firmware file not taken: ' + (err.message || err));
+    }
   }
   install(id) {
     const f = this.state.file;
@@ -154,19 +184,16 @@ class Component extends DCLogic {
     const SAMPLES = [['good', 'Good file'], ['damaged', 'Damaged block'], ['incomplete', 'Incomplete download'], ['wrongchip', 'Wrong chip'], ['notuf2', 'Not a .uf2']];
     return {
       hasSamples: !!(L && L.fwSample),
-      samples: SAMPLES.map(([k, label]) => ({ label, pick: () => { const s = L && L.fwSample(k); if (s) this.setFile(s.name, s.bytes); } })),
+      samples: SAMPLES.map(([k, label]) => ({ label, pick: () => { const s = L && L.fwSample(k); if (s) { this.setState({ fromZip: '', notesText: '', pickErr: '' }); this.setFile(s.name, s.bytes); } } })),
       pickFile: (e) => {
         const files = Array.from((e.target.files) || []);
         e.target.value = '';
-        if (!L) return;
-        const fwFile = files.find((x) => /\.uf2$/i.test(x.name)) || files.find((x) => !/\.txt$/i.test(x.name));
-        const notes = files.find((x) => /\.txt$/i.test(x.name));
-        if (notes) notes.text().then((t) => this.setState({ notesText: t, notesName: notes.name })).catch(() => {});
-        else if (fwFile) this.setState({ notesText: '', notesName: '' });
-        if (fwFile) fwFile.arrayBuffer().then((buf) => this.setFile(fwFile.name, buf)).catch(() => this.setState({ err: 'Couldn’t read ' + fwFile.name + '.' }));
+        if (L && files.length) this.takeFiles(files);
       },
+      pickHint: st.busy || st.pickErr || 'Zaxcom’s download as it is (VRX-414.zip), or the .uf2 from inside it.',
+      pickHintColor: st.pickErr ? 'var(--c-ffc4c4, #ffc4c4)' : 'var(--c-8d929a, #8d929a)',
       hasFile: !!f,
-      fileName: f ? f.name : '', fileSize: f ? kb(f.check.size) : '',
+      fileName: f ? f.name : '', fileSize: f ? kb(f.check.size) + (st.fromZip ? ' · from ' + st.fromZip : '') : '',
       fileOk: ok,
       fileText: !f ? '' : ok ? 'Checked: all ' + f.check.blocks + ' blocks present and intact (' + kb(f.check.payload) + ' of firmware).' : f.check.problem,
       fileVersion: ok ? (f.check.version || 'not in the name') : '', fileBlocks: ok ? String(f.check.blocks) : '', fileFamily: ok ? f.check.families.join(', ') : '',

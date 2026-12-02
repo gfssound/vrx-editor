@@ -15,6 +15,7 @@ const V = require('./vrx');
 const { scan, SerialPort, serialLibrary } = require('./ports');
 const { SimPort } = require('./sim');
 const Firmware = require('./firmware');
+const FwZip = require('./fwzip');
 
 const Update = require('./update');
 // The version a release build was stamped with (build.json), else package.json's (running from the source).
@@ -43,6 +44,8 @@ const DATA = opt.data || (process.platform === 'darwin' ? path.join(os.homedir()
   : process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'VRX Editor')
   : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'vrx-editor'));
 fs.mkdirSync(DATA, { recursive: true });
+// Files the Mac app's Open panel hands over (see /api/picked): left over from a previous run, they go.
+try { fs.rmSync(path.join(DATA, 'picked'), { recursive: true, force: true }); } catch (e) { /* none */ }
 
 // ---------- log (rotated at 5 MB) ----------
 function log(...a) {
@@ -257,6 +260,29 @@ const server = http.createServer(async (req, res) => {
       const r = await FW.install(url.searchParams.get('drive') || '', data, url.searchParams.get('name') || '');
       return send(res, 200, r);
     }
+    // A Zaxcom download (.zip): the .uf2 and release notes inside it, for the page to check and show.
+    if (url.pathname === '/api/firmware/unzip' && req.method === 'POST') {
+      const data = await rawBody(req, 128 * 1024 * 1024);
+      const name = url.searchParams.get('name') || 'The zip';
+      const r = FwZip.read(data, name);
+      log('firmware: opened', name, r.error ? '→ ' + r.error : '→ ' + r.files.map((f) => f.name).join(', ') + (r.skipped.length ? ' (not needed: ' + r.skipped.join(', ') + ')' : ''));
+      return send(res, 200, { error: r.error, skipped: r.skipped, files: r.files.map((f) => ({ name: f.name, size: f.size, b64: f.bytes.toString('base64') })) });
+    }
+    // The Mac app's Open panel copies the chosen file to DATA/picked/<id>/ and the page fetches it once from here.
+    const picked = url.pathname.match(/^\/api\/picked\/([a-f0-9]{16,64})\/([^/]+)$/);
+    if (picked && req.method === 'GET') {
+      const dir = path.join(DATA, 'picked', picked[1]), name = decodeURIComponent(picked[2]);
+      if (/[\\/]/.test(name) || name === '.' || name === '..') return send(res, 400, { error: 'bad name' });
+      const f = path.join(dir, name);
+      if (!fs.existsSync(f)) return send(res, 404, { error: 'That file is gone. Choose it again.' });
+      const data = fs.readFileSync(f);
+      fs.rmSync(f, { force: true }); try { fs.rmdirSync(dir); } catch (e) { /* more to come */ }
+      log('firmware: chosen in the Open panel:', name, data.length, 'bytes');
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' });
+      return res.end(data);
+    }
+    // A line from the page for the log (what it did with a chosen file), so problems can be traced.
+    if (url.pathname === '/api/note' && req.method === 'POST') { const b = await body(req); log('page:', String(b.text || '').slice(0, 500)); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/update/check' && req.method === 'POST') return send(res, 200, await UPD.check(true));
     if (url.pathname === '/api/update/open' && req.method === 'POST') { openUrl(UPD.view().releaseUrl); return send(res, 200, { ok: true }); }
     if (url.pathname === '/api/update/install' && req.method === 'POST') {

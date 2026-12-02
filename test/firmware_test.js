@@ -42,6 +42,17 @@ function makeUf2(blocks, family, damage) {
   ok(UF2.versionFromInfo('VRX 4.14 sn000002') === '4.14', 'version from the unit info line');
   const notes = '---- VRX Release Notes ----\n\n4.14 Dec 1 2026\n\tFixed audio stopping\n\n4.12 Nov 23 2026\n\tLower power\n\nv410A Jan 14 2026\n\tExperimental 172-179MHz\n---------\nPreset 1:\n';
   ok(JSON.stringify(UF2.notesFor(notes, '4.14')) === JSON.stringify({ heading: '4.14 Dec 1 2026', lines: ['Fixed audio stopping'] }) && UF2.notesFor(notes, '4.10A').lines[0] === 'Experimental 172-179MHz' && UF2.notesFor(notes, '9.99') === null, 'release notes entry found');
+  // Zaxcom's download as it comes (.zip made on Windows: .elf, .uf2, release notes)
+  const Z = require('../app/fwzip');
+  const zip = Z.make([{ name: 'VRX-414\\VRX-414.elf', bytes: Buffer.alloc(5000, 1) }, { name: 'VRX-414\\VRX-414.uf2', bytes: good }, { name: 'VRX-414\\VRX_Release_Notes.txt', bytes: Buffer.from('4.14 Dec 1 2026\n\tFixed a thing\n') }]);
+  const zr = Z.read(zip, 'VRX-414.zip');
+  ok(!zr.error && zr.files.map((f) => f.name).join() === 'VRX-414.uf2,VRX_Release_Notes.txt' && zr.skipped.join() === 'VRX-414.elf', 'zip: .uf2 and notes taken out, .elf left: ' + JSON.stringify([zr.error, zr.files.map((f) => f.name), zr.skipped]));
+  ok(Buffer.compare(zr.files[0].bytes, good) === 0 && UF2.parse(zr.files[0].bytes, 'VRX-414.uf2').ok, 'zip: the .uf2 comes out unchanged and passes its check');
+  const bad = Buffer.from(zip); bad[200] ^= 0xff;
+  ok(/damaged/.test(Z.read(bad, 'VRX-414.zip').error), 'zip: damaged data found: ' + Z.read(bad, 'VRX-414.zip').error);
+  ok(/incomplete/.test(Z.read(zip.slice(0, zip.length - 40), 'VRX-414.zip').error), 'zip: cut-short download found');
+  ok(/no \.uf2/.test(Z.read(Z.make([{ name: 'readme.txt', bytes: Buffer.from('x') }]), 'other.zip').error), 'zip without firmware refused');
+  ok(/isn’t a \.zip/.test(Z.read(good, 'VRX-414.zip').error), 'not a zip refused');
 
   // ---- drives and copying ----
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrx-fw-'));

@@ -100,7 +100,7 @@ async function start() {
 }
 
 // ---- Self-test: runs test/ui_walk.js in this window, then every menu item, and writes what happened ----
-const st = { problems: [], notes: [] };
+const st = { problems: [], notes: [], pickN: 0 };
 function watchForSelfTest(wc) {
   wc.on('render-process-gone', (e, d) => st.problems.push('page crashed: ' + (d && d.reason)));
   wc.on('unresponsive', () => st.problems.push('page stopped responding'));
@@ -134,8 +134,9 @@ async function selfTest() {
   await wc.debugger.sendCommand('Page.setInterceptFileChooserDialog', { enabled: true });
   wc.debugger.on('message', (e, method, params) => {
     if (method !== 'Page.fileChooserOpened') return;
-    st.notes.push('file window opened by a real click on Choose; answered with ' + path.basename(SELFTEST.pick));
-    wc.debugger.sendCommand('DOM.setFileInputFiles', { files: [SELFTEST.pick], backendNodeId: params.backendNodeId }).catch((err) => st.problems.push('giving the file: ' + err.message));
+    const picks = SELFTEST.pick.split('|'), file = picks[Math.min(st.pickN++, picks.length - 1)];
+    st.notes.push('file window opened by a real click on Choose; answered with ' + path.basename(file));
+    wc.debugger.sendCommand('DOM.setFileInputFiles', { files: [file], backendNodeId: params.backendNodeId }).catch((err) => st.problems.push('giving the file: ' + err.message));
   });
   await js(fs.readFileSync(SELFTEST.walk, 'utf8'));
   out.push(await js('window.__vrxWalk({ pickVia: "console" })'));

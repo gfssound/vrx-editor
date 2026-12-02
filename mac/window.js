@@ -34,6 +34,8 @@ function appendText(p, t) {
   if (!h || h.isNil()) return writeText(p, t);
   h.seekToEndOfFile; h.writeData($(t).dataUsingEncoding($.NSUTF8StringEncoding)); h.closeFile;
 }
+// A line in the editor's log (app.log), for tracing what the Mac window did.
+function logLine(t) { try { appendText(G.logPath, new Date().toISOString() + ' mac window: ' + t + '\n'); } catch (e) { /* no log */ } }
 function envVar(k) { var v = $.NSProcessInfo.processInfo.environment.objectForKey(k); return (!v || v.isNil()) ? '' : v.js; }
 function appVersion(res) {
   try { var b = JSON.parse(readText(res + '/app/build.json')); if (b.version) return b.version; } catch (e) { /* no stamp */ }
@@ -54,17 +56,25 @@ var PICK_SCRIPT = [
   '    target = el;',
   '    window.webkit.messageHandlers.vrx.postMessage({ op: "pick", accept: el.accept || "", multiple: !!el.multiple });',
   '  }, true);',
-  '  window.__vrxNativeFiles = function (list) {',
+  '  function note(t) { try { fetch("/api/note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) }); } catch (e) {} }',
+  '  window.__vrxNativeFiles = async function (list) {',
   '    var el = target; target = null;',
-  '    if (!el || !list || !list.length) return;',
-  '    var files = list.map(function (f) {',
-  '      var bin = atob(f.b64 || ""), u = new Uint8Array(bin.length);',
-  '      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);',
-  '      return new File([u], f.name, { type: f.type || "", lastModified: Date.now() });',
-  '    });',
+  '    if (!list || !list.length) return;',
+  '    if (!el || !el.isConnected) el = document.querySelector("input[type=file]");',
+  '    if (!el) return note("Open panel: no file button on the page any more");',
+  '    var files = [];',
+  '    try {',
+  '      for (var k = 0; k < list.length; k++) {',
+  '        var r = await fetch(list[k].url, { cache: "no-store" });',
+  '        if (!r.ok) throw new Error("HTTP " + r.status + " for " + list[k].name);',
+  '        files.push(new File([await r.arrayBuffer()], list[k].name, { type: "", lastModified: Date.now() }));',
+  '      }',
+  '    } catch (err) { return note("Open panel: could not get the chosen file: " + err); }',
+  '    note("Open panel: page got " + files.map(function (f) { return f.name + " (" + f.size + " bytes)"; }).join(", "));',
   '    var set = false;',
   '    try { var dt = new DataTransfer(); files.forEach(function (f) { dt.items.add(f); }); el.files = dt.files; set = !!el.files && el.files.length === files.length; } catch (err) { /* older WebKit */ }',
   '    if (!set) { try { Object.defineProperty(el, "files", { configurable: true, get: function () { return files; } }); } catch (err) { /* nothing more to try */ } }',
+  '    if (!el.files || el.files.length !== files.length) note("Open panel: the page did not take the file list");',
   '    el.dispatchEvent(new Event("input", { bubbles: true }));',
   '    el.dispatchEvent(new Event("change", { bubbles: true }));',
   '  };',
@@ -120,7 +130,8 @@ var SELFTEST_RUN = [
 // Shows the Open panel (or, in the self-test, takes the given file) and passes the chosen files to the page.
 function pickFiles(m) {
   var paths = [];
-  if (G.selftestWalk) paths = [G.selftest];
+  var picks = G.selftest ? G.selftest.split('|') : [];
+  if (G.selftestWalk && !G.realPanel) paths = [picks[(G.pickN = (G.pickN || 0) + 1) - 1] || picks[picks.length - 1]];
   else {
     var panel = $.NSOpenPanel.openPanel;
     panel.setCanChooseFiles(true);
@@ -129,17 +140,26 @@ function pickFiles(m) {
     var types = String(m.accept || '').split(',').map(function (t) { return t.trim().replace(/^\./, ''); })
       .filter(function (t) { return t && t.indexOf('/') < 0; });
     if (types.length) panel.setAllowedFileTypes($(types));
-    if (types.indexOf('uf2') >= 0) panel.setMessage('Choose the firmware file (.uf2). You can pick Zaxcom’s release notes (.txt) with it.');
-    if (panel.runModal !== 1) return G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(null)', DONE);
+    if (types.indexOf('uf2') >= 0) panel.setMessage('Choose Zaxcom\u2019s firmware download (the .zip as it is), or the .uf2 from inside it.');
+    if (G.realPanel) { var pk = picks[(G.pickN = (G.pickN || 0) + 1) - 1] || ''; if (pk) panel.setDirectoryURL($.NSURL.fileURLWithPath($(pk).stringByDeletingLastPathComponent)); }
+    var answer = panel.runModal;
+    logLine('Open panel closed: ' + answer + ' (' + typeof answer + ')');
+    // Cancel is 0. (Don't test for === 1: the answer may not arrive as a plain number.)
+    if (Number(answer) === 0) return G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(null)', DONE);
     var urls = panel.URLs;
     for (var i = 0; i < urls.count; i++) paths.push(urls.objectAtIndex(i).path.js);
   }
-  var out = [];
+  // The files go to the page through the editor's server (DATA/picked/<id>/, fetched once from /api/picked/...):
+  // firmware files are megabytes, too big to pass well through evaluateJavaScript.
+  var id = $.NSUUID.UUID.UUIDString.js.replace(/-/g, '').toLowerCase();
+  var dir = G.dataDir + '/picked/' + id, fm = $.NSFileManager.defaultManager, out = [];
+  fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(dir, true, $(), null);
   paths.forEach(function (p) {
-    var d = $.NSData.dataWithContentsOfFile(p);
-    if (!d || d.isNil() || d.length > 64 * 1024 * 1024) return;
-    out.push({ name: $(p).lastPathComponent.js, b64: d.base64EncodedStringWithOptions(0).js });
+    var name = $(p).lastPathComponent.js;
+    if (!fm.copyItemAtPathToPathError(p, dir + '/' + name, null)) { logLine('Open panel: could not copy ' + p); return; }
+    out.push({ name: name, url: '/api/picked/' + id + '/' + encodeURIComponent(name) });
   });
+  logLine('Open panel: chose ' + (paths.length ? paths.join(', ') : 'nothing'));
   G.web.evaluateJavaScriptCompletionHandler('window.__vrxNativeFiles && window.__vrxNativeFiles(' + JSON.stringify(out) + ')', DONE);
 }
 
@@ -170,6 +190,7 @@ function run() {
     var args = [res + '/app/server.js', '--no-open', '--port', '8095', '--port-file', portFile, '--log', logPath,
       '--exit-with', String($.NSProcessInfo.processInfo.processIdentifier)];
     var optionKey = ($.NSEvent.modifierFlags & (1 << 19)) !== 0;
+    G.realPanel = !!envVar('VRX_SELFTEST_REALPANEL');
     G.selftestWalk = envVar('VRX_SELFTEST_WALK'); G.selftest = envVar('VRX_SELFTEST_PICK'); G.selftestOut = envVar('VRX_SELFTEST_OUT');
     if (optionKey || G.selftestWalk) args.push('--simulate', '2');
     var task = $.NSTask.alloc.init;

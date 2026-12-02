@@ -187,16 +187,28 @@
     // ---- 9. Firmware: choose a file through the app's own picker, install on the stand-in drive ----
     if (ok(await tab('FIRMWARE'), 'FIRMWARE tab')) {
       ok(await until(function () { return /FIRMWARE FILE/i.test(body()); }, 3000), 'firmware page shown');
-      var inp = document.querySelector('input[type=file]');
-      if (ok(!!inp, 'Choose .uf2 file… button')) {
-        // How the click reaches the file window: Mac app = a plain click (the app shows its own Open panel);
-        // Electron = a real mouse click sent by the app (a scripted click can't open a file window there);
-        // browser test = the test sets the file.
+      // 1) Zaxcom's download as it is (.zip with the .uf2, release notes and a .elf), 2) a bare .uf2.
+      // How the click reaches the file window: Mac app = a plain click (the app shows its own Open panel);
+      // Electron = a real mouse click sent by the app (a scripted click can't open a file window there);
+      // browser test = the test sets the file.
+      async function choose(what) {
+        var inp = document.querySelector('input[type=file]');
+        if (!ok(!!inp, 'Choose firmware… button (' + what + ')')) return false;
+        var before = body();
         inp.scrollIntoView({ block: 'center' }); await sleep(200);
         if (opts.pickVia === 'console') { var r = inp.getBoundingClientRect(); console.log('__VRX_PICK__ ' + JSON.stringify({ x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) })); }
         else if (opts.pickVia === 'exposed' && window.__vrxPick) await window.__vrxPick();
         else inp.click();
-        ok(await until(function () { return /Checked: all/i.test(body()); }, 20000), 'file chosen through the app\'s picker and checked');
+        return true;
+      }
+      if (await choose('the .zip')) {
+        ok(await until(function () { return /Checked: all/i.test(body()) && /from VRX-414\.zip/.test(body()); }, 30000), 'Zaxcom-style .zip chosen: .uf2 taken out of it and checked');
+        ok(/4\.14/.test(body()), 'version 4.14 read from the file name');
+        ok(/WHAT.S NEW/i.test(body()) && /Walk test entry for 4\.14/.test(body()), 'release notes from the .zip shown');
+        if (!/Checked: all/i.test(body())) note('firmware step 1 says: ' + norm(body()).split('FIRMWARE FILE')[1].slice(0, 300));
+      }
+      if (await choose('the .uf2')) {
+        ok(await until(function () { return /Checked: all/i.test(body()) && !/from VRX-414\.zip/.test(body()); }, 30000), 'bare .uf2 chosen through the app\'s picker and checked');
         ok(/4\.14/.test(body()), 'version 4.14 read from the file name');
       }
       if (opts.drive !== false) {

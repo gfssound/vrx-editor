@@ -25,6 +25,13 @@ function makeUf2(file, blocks) {
   fs.writeFileSync(file, buf);
 }
 const fw = path.join(tmp, 'VRX-414.uf2'); makeUf2(fw, +process.env.VRX_WALK_BLOCKS || 7704); // 7704 blocks = 3.9 MB, the size of Zaxcom's VRX-414.uf2
+// Zaxcom's download as it comes: a zip made on Windows with the .uf2, the release notes and a .elf
+const NOTES = '------------ VRX Release Notes ------------\n\n----------------- Version history ------------------\n\n4.14 Dec 1 2026\n\tWalk test entry for 4.14\n\n4.12 Nov 23 2026\n\tAn older entry\n';
+const zipFile = path.join(tmp, 'zip', 'VRX-414.zip'); fs.mkdirSync(path.dirname(zipFile));
+fs.writeFileSync(zipFile, require('../app/fwzip').make([
+  { name: 'VRX-414\\VRX-414.elf', bytes: Buffer.alloc(200000, 7) },
+  { name: 'VRX-414\\VRX-414.uf2', bytes: fs.readFileSync(fw) },
+  { name: 'VRX-414\\VRX_Release_Notes.txt', bytes: Buffer.from(NOTES) }]));
 const drive = path.join(tmp, 'RPI-RP2'); fs.mkdirSync(drive);
 fs.writeFileSync(path.join(drive, 'INFO_UF2.TXT'), 'UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n');
 const out = path.join(tmp, 'result.txt');
@@ -32,14 +39,46 @@ const out = path.join(tmp, 'result.txt');
 let cmd = target, args = ['--simulate', '2'];
 if (/\.app$/.test(target)) { cmd = path.join(target, 'Contents', 'MacOS', 'applet'); args = []; }
 const env = Object.assign({}, process.env, {
-  VRX_SELFTEST_WALK: path.join(__dirname, 'ui_walk.js'), VRX_SELFTEST_PICK: fw, VRX_SELFTEST_OUT: out, VRX_UF2_DIRS: drive,
+  VRX_SELFTEST_WALK: path.join(__dirname, 'ui_walk.js'), VRX_SELFTEST_PICK: zipFile + '|' + fw, VRX_SELFTEST_OUT: out, VRX_UF2_DIRS: drive,
   APPIMAGE_EXTRACT_AND_RUN: '1'
 });
 console.log('Opening ' + target);
+const realPanel = !!process.env.VRX_WALK_REALPANEL && process.platform === 'darwin';
+if (realPanel) env.VRX_SELFTEST_REALPANEL = '1';
 const p = spawn(cmd, args, { env, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
 let logs = '';
 p.stdout.on('data', (d) => { logs += d; }); p.stderr.on('data', (d) => { logs += d; });
 let exited = null;
+// Mac, real Open panel: answer it like a person would (⌘⇧G, the file's path, Return, Return), once per pick.
+if (realPanel) {
+  const AS = (file) => [
+    'tell application "System Events"',
+    '  repeat 240 times',
+    '    set procs to (every process whose name is "VRX Editor" or name is "applet")',
+    '    if procs is not {} then',
+    '      set p to item 1 of procs',
+    '      if (count of (windows of p whose name is "Open")) > 0 or (count of (sheets of windows of p)) > 0 then exit repeat',
+    '    end if',
+    '    delay 0.5',
+    '  end repeat',
+    '  set frontmost of p to true',
+    '  delay 1',
+    '  keystroke "g" using {command down, shift down}',
+    '  delay 1.5',
+    '  keystroke "' + file.replace(/"/g, '\\"') + '"',
+    '  delay 1',
+    '  key code 36',
+    '  delay 1.5',
+    '  key code 36',
+    'end tell'].join('\n');
+  (async () => {
+    for (const f of [zipFile, fw]) {
+      const r = require('child_process').spawnSync('osascript', ['-e', AS(f)], { encoding: 'utf8', timeout: 150000 });
+      console.log('panel driver: ' + path.basename(f) + ' → ' + (r.status === 0 ? 'answered' : 'failed: ' + (r.stderr || r.error || r.status)));
+      await new Promise((res) => setTimeout(res, 2000));
+    }
+  })();
+}
 p.on('exit', (code, sig) => { exited = code == null ? sig : code; });
 
 function kill() {

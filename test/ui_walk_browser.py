@@ -20,6 +20,10 @@ async def main():
     tmp = tempfile.mkdtemp()
     fw = os.path.join(tmp, 'VRX-414.uf2'); make_uf2(fw)
     drive = os.path.join(tmp, 'drives', 'RPI-RP2'); os.makedirs(drive)
+    zipf = os.path.join(tmp, 'zip', 'VRX-414.zip'); os.makedirs(os.path.dirname(zipf))
+    subprocess.check_call(['node', '-e', '''const fs=require("fs"); const notes="----------------- Version history ------------------\\n\\n4.14 Dec 1 2026\\n\\tWalk test entry for 4.14\\n";
+fs.writeFileSync(process.argv[1], require(process.argv[3]).make([{name:"VRX-414\\\\VRX-414.elf",bytes:Buffer.alloc(1000,7)},{name:"VRX-414\\\\VRX-414.uf2",bytes:fs.readFileSync(process.argv[2])},{name:"VRX-414\\\\VRX_Release_Notes.txt",bytes:Buffer.from(notes)}]));''',
+        zipf, fw, os.path.join(HERE, '..', 'app', 'fwzip.js')])
     open(os.path.join(drive, 'INFO_UF2.TXT'), 'w').write('UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n')
     pf = os.path.join(tmp, 'port')
     env = dict(os.environ, VRX_UF2_DIRS=drive)
@@ -34,7 +38,8 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
             pg = await b.new_page(viewport={'width': 1300, 'height': 900})
-            async def pick(): await pg.locator('input[type=file]').set_input_files(fw)
+            picks = [zipf, fw]
+            async def pick(): await pg.locator('input[type=file]').set_input_files(picks.pop(0) if len(picks) > 1 else picks[0])
             await pg.expose_function('__vrxPick', pick)
             await pg.add_init_script(path=os.path.join(HERE, 'ui_walk.js'))
             await pg.goto(url)

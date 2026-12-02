@@ -66,6 +66,19 @@
     // Firmware: the check runs here at once (uf2.js); the server checks again and copies the file to the VRX.
     fwCheck(buf, name) { return window.VRXUF2.parse(buf, name); },
     fwNotes(text, version) { return window.VRXUF2.notesFor(text, version); },
+    // Zaxcom's download as it is: the server takes the .uf2 and release notes out of the zip.
+    async fwUnzip(file) {
+      const r = await fetch('/api/firmware/unzip?name=' + encodeURIComponent(file.name), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: await file.arrayBuffer() });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.error) throw new Error(d.error || 'Couldn’t open ' + file.name + ' (HTTP ' + r.status + ').');
+      return d.files.map((f) => {
+        const bin = atob(f.b64), u = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return { name: f.name, bytes: u.buffer };
+      });
+    },
+    // A line for the app's log (what happened to a chosen file), so a problem can be traced afterwards.
+    note(text) { fetch('/api/note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: String(text) }) }).catch(() => {}); },
     async fwInstall(driveId, buf, name) {
       const q = '?drive=' + encodeURIComponent(driveId) + '&name=' + encodeURIComponent(name);
       const r = await fetch('/api/firmware/install' + q, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: buf });
