@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 'use strict';
+// More background file workers than Node's default 4 (drive scans, logs, presets); firmware copies run in their own
+// processes (fwcopy.js), so a drive that stops responding can't take them all.
+if (!process.env.UV_THREADPOOL_SIZE) process.env.UV_THREADPOOL_SIZE = '16';
 // VRX Editor: edits Zaxcom VRX receivers over USB from a Mac, Windows or Linux computer without the GuiBridge.
 // Not made by Zaxcom; contains no Zaxcom code. The USB protocol was worked out from observed frames.
 //
@@ -363,6 +366,6 @@ server.listen(opt.port, '127.0.0.1', () => {
 // Quit with the app window.
 if (opt.idle) setInterval(() => { if (lastPoll && Date.now() - lastPoll > opt.idle * 1000) shutdown('no window open for ' + opt.idle + ' s'); }, 2000);
 if (opt.exitWith) setInterval(() => { try { process.kill(opt.exitWith, 0); } catch (e) { shutdown('app closed'); } }, 1000);
-function shutdown(why) { log('stopping:', why); units.forEach((u) => { u.gone = true; u.port.close(); }); setTimeout(() => process.exit(0), 100); }
+function shutdown(why) { log('stopping:', why); try { FW.stopAll(); } catch (e) { /* none */ } units.forEach((u) => { u.gone = true; u.port.close(); }); setTimeout(() => process.exit(0), 100); }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));

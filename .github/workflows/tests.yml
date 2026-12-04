@@ -22,6 +22,7 @@ jobs:
       - run: node test/windows_ports_test.js
       - run: node test/mac_ports_test.js
       - run: node test/many_units_test.js
+      - run: node test/stuck_drives_test.js
       - run: node test/firmware_test.js
       - run: node test/update_test.js
       - run: node test/smoke.js --server app
