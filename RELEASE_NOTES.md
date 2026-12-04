@@ -2,6 +2,11 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
+## 0.1.10
+- **Writing is much faster with several VRXs.** Write to All and Write to Selected now send to every unit at the same time instead of one after another, and read each one back as soon as it confirms (six units: about half a second, before about 7 s).
+- **A VRX that stops answering no longer holds everything up.** Seen with six units on one hub: one VRX went silent until it was unplugged, and every write waited about 15 s on it. Now VRX Editor reopens its connection once (which brings it back if it can), and if it stays silent it's marked "Not answering: unplug it and plug it back in" and writes skip it straight away, naming it in the result.
+- Firmware tab: after the copy, it now says the VRX is restarting with the new firmware and comes back by itself (checked with real VRXs through a USB hub). Turning a VRX off and on is only needed if it isn't back within a minute.
+
 ## 0.1.9
 - **Mac: a VRX plugged in through a USB hub is recognised straight away.** Before, its port was sometimes taken for the hub's (e.g. "GenesysLogic USB2.1 Hub") and the VRX only showed up a scan or more later.
 - Firmware tab: a VRX in update mode is shown as **VRX in Update Mode**.
