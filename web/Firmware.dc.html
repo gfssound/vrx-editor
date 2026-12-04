@@ -66,10 +66,14 @@ body{margin:0;background:var(--c-1a1b1d, #1a1b1d)}
 <section aria-labelledby="fw-s3" style="background: var(--c-1b1c1f, #1b1c1f); border: 1px solid var(--c-34373c, #34373c); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
 <h3 id="fw-s3" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: var(--c-e2e4e8, #e2e4e8)"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: var(--c-33373d, #33373d); color: var(--c-e2e4e8, #e2e4e8); display: flex; align-items: center; justify-content: center; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800">3</span>INSTALL</h3>
-<label style="margin-left: auto; display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: var(--c-c9ccd1, #c9ccd1); cursor: pointer"><input class="fwchk" type="checkbox" checked="{{auto}}" onChange="{{toggleAuto}}" style="width: 18px; height: 18px; accent-color: var(--c-00d2ff, #00d2ff)">Install on each VRX as it appears</label>
+<sc-if value="{{showAll}}" hint-placeholder-val="{{false}}"><button type="button" class="fwbtn" onClick="{{installAll}}" style="margin-left: auto; min-height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--c-3ddc6a, #3ddc6a); background: linear-gradient(180deg, var(--c-1f8a45, #1f8a45), var(--c-15602f, #15602f)); color: var(--c-f8fff9, #f8fff9); font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer">{{allText}}</button></sc-if>
+<label style="margin-left: {{autoMargin}}; display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: var(--c-c9ccd1, #c9ccd1); cursor: pointer"><input class="fwchk" type="checkbox" checked="{{auto}}" onChange="{{toggleAuto}}" style="width: 18px; height: 18px; accent-color: var(--c-00d2ff, #00d2ff)">Install on each VRX as it appears</label>
 </div>
 <sc-if value="{{noDrives}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 16px 14px; border-radius: 8px; border: 1px dashed var(--c-45484d, #45484d); color: var(--c-8d929a, #8d929a); font-size: 14px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: var(--c-45484d, #45484d)"></span>No VRX in update mode yet (step 2).</div></sc-if>
+<sc-if value="{{manyDrives}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: var(--c-8d929a, #8d929a)">{{manyNote}}</div></sc-if>
+<div style="display: grid; grid-template-columns: {{driveCols}}; gap: 10px">
 <sc-for list="{{drives}}" as="d" hint-placeholder-count="1">
+<sc-if value="{{d.full}}" hint-placeholder-val="{{true}}">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid {{d.border}}; background: var(--c-222326, #222326)">
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" style="color: var(--c-c9ccd1, #c9ccd1); flex: none"><rect x="2.5" y="5" width="15" height="10" rx="2"></rect><path d="M6 12h2"></path></svg>
@@ -86,7 +90,10 @@ body{margin:0;background:var(--c-1a1b1d, #1a1b1d)}
 <sc-if value="{{d.cant}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: var(--c-8d929a, #8d929a)">{{d.cantWhy}}</span></sc-if>
 <details style="font-size: 12px; color: var(--c-8d929a, #8d929a)"><summary class="fwsum" style="cursor: pointer; min-height: 24px">INFO_UF2.TXT on drive {{d.volume}}</summary><pre style="margin: 6px 0 0; padding: 8px; border-radius: 4px; background: var(--c-15161a, #15161a); font-family: JetBrains Mono, monospace; font-size: 11px; color: var(--c-c9ccd1, #c9ccd1); white-space: pre-wrap">{{d.info}}</pre></details>
 </div>
+</sc-if>
+<sc-if value="{{d.compact}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; border: 1px solid {{d.border}}; background: var(--c-222326, #222326)"><div style="display: flex; align-items: center; gap: 8px; min-width: 0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" style="color: var(--c-c9ccd1, #c9ccd1); flex: none"><rect x="2.5" y="5" width="15" height="10" rx="2"></rect><path d="M6 12h2"></path></svg><span style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-weight: 700; font-size: 14px; color: var(--c-e2e4e8, #e2e4e8)">{{d.title}}</span><span title="{{d.sub}}" style="font-size: 12px; color: var(--c-8d929a, #8d929a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{d.short}}</span></span></div><sc-if value="{{d.ready}}" hint-placeholder-val="{{true}}"><button type="button" class="fwbtn" onClick="{{d.install}}" disabled="{{d.cant}}" title="{{d.cantWhy}}" aria-label="{{d.btnText}} on drive {{d.volume}}" style="width: 100%; min-height: 56px; border-radius: 6px; border: 1px solid {{d.btnBorder}}; background: {{d.btnBg}}; color: {{d.btnFg}}; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer">{{d.btnText}}</button></sc-if><sc-if value="{{d.copying}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; min-height: 56px; justify-content: center"><div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--c-f5c55c, #f5c55c)"><span>Copying: don’t unplug</span><span style="font-family: JetBrains Mono, monospace; color: var(--c-00d2ff, #00d2ff)">{{d.pctText}}</span></div><div role="progressbar" aria-label="Copying firmware" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{d.pct}}" style="height: 10px; border-radius: 5px; background: var(--c-15161a, #15161a); overflow: hidden"><div style="height: 10px; width: {{d.pctText}}; background: linear-gradient(90deg, var(--c-0090b0, #0090b0), var(--c-00d2ff, #00d2ff))"></div></div></div></sc-if></div></sc-if>
 </sc-for>
+</div>
 <sc-if value="{{waiting}}" hint-placeholder-val="{{false}}"><div role="status" style="display: flex; gap: 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--c-c98a12, #c98a12); background: rgba(245,181,28,0.08); color: var(--c-f5dfa6, #f5dfa6); font-size: 13px; line-height: 1.45"><span aria-hidden="true" style="flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--c-f5b51c, #f5b51c); color: var(--c-000000, #000000); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800">!</span><span><strong style="color: var(--c-ffe7a8, #ffe7a8)">Copied. The VRX is restarting with the new firmware.</strong> It comes back here by itself in a few seconds, and VRX Editor checks its firmware version below. The update drive disappears when the copy is done, which is normal: ignore any warning that the disk wasn't ejected properly. (If a VRX isn't back within a minute, turn it off and on.)</span></div></sc-if>
 <sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--c-ff5a5a, #ff5a5a); background: rgba(255,90,90,0.1); color: var(--c-ffc4c4, #ffc4c4); font-size: 13px; line-height: 1.45"><span style="flex: 1 1 auto">{{errText}}</span><button type="button" class="fwbtn" onClick="{{clearErr}}" style="flex: none; min-height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--c-6b3434, #6b3434); background: transparent; color: var(--c-ffc4c4, #ffc4c4); font-family: Inter, Helvetica, Arial, sans-serif; font-size: 12px; cursor: pointer">Dismiss</button></div></sc-if>
 </section>
@@ -174,7 +181,7 @@ class Component extends DCLogic {
       const cantWhy = !f ? 'Choose a firmware file in step 1 first.' : !ok ? 'The firmware file didn’t pass its check (step 1).' : '';
       const pct = Math.round((d.progress || 0) * 100);
       return {
-        volume: d.volume, info: d.infoText, file: d.file,
+        volume: d.volume, info: d.infoText, file: d.file, likelyName: d.likely || '',
         title: 'VRX in Update Mode',
         sub: d.likely ? 'Drive ' + d.volume + ' appeared just after ' + d.likely + ' left the list.' : 'Drive ' + d.volume + '. Any Raspberry Pi RP2040 board looks the same: make sure it’s the VRX.',
         ready: d.state === 'ready', copying: d.state === 'copying', pct, pctText: pct + '%',
@@ -185,8 +192,17 @@ class Component extends DCLogic {
         install: () => this.install(d.id)
       };
     });
+    // Two or more VRXs in update mode: compact tiles side by side, each with a big Install button.
+    const many = drives.length > 1;
+    drives.forEach((d) => { d.full = !many; d.compact = many; d.short = 'Drive ' + d.volume + (d.likelyName ? ' · after ' + d.likelyName : ''); });
+    const readyAll = fw.drives.filter((d) => d.state === 'ready');
     const SAMPLES = [['good', 'Good file'], ['damaged', 'Damaged block'], ['incomplete', 'Incomplete download'], ['wrongchip', 'Wrong chip'], ['notuf2', 'Not a .uf2']];
     return {
+      manyDrives: many, driveCols: many ? 'repeat(auto-fill, minmax(220px, 1fr))' : '1fr',
+      manyNote: drives.length + ' drives in update mode. Any Raspberry Pi RP2040 board looks the same: make sure each one is a VRX.',
+      showAll: readyAll.length > 1 && !!f && !!ok, autoMargin: readyAll.length > 1 && !!f && !!ok ? '0' : 'auto',
+      allText: 'INSTALL ON ALL ' + readyAll.length,
+      installAll: () => readyAll.forEach((d) => this.install(d.id)),
       hasSamples: !!(L && L.fwSample),
       samples: SAMPLES.map(([k, label]) => ({ label, pick: () => { const s = L && L.fwSample(k); if (s) { this.setState({ fromZip: '', notesText: '', pickErr: '' }); this.setFile(s.name, s.bytes); } } })),
       pickFile: (e) => {

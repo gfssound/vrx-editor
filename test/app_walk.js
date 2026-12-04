@@ -34,12 +34,14 @@ fs.writeFileSync(zipFile, require('../app/fwzip').make([
   { name: 'VRX-414\\VRX_Release_Notes.txt', bytes: Buffer.from(NOTES) }]));
 const drive = path.join(tmp, 'RPI-RP2'); fs.mkdirSync(drive);
 fs.writeFileSync(path.join(drive, 'INFO_UF2.TXT'), 'UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n');
+const drive2 = path.join(tmp, 'RPI-RP2 1'); fs.mkdirSync(drive2); // a second VRX in update mode: tiles + Install on All
+fs.writeFileSync(path.join(drive2, 'INFO_UF2.TXT'), 'UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n');
 const out = path.join(tmp, 'result.txt');
 
 let cmd = target, args = ['--simulate', '2'];
 if (/\.app$/.test(target)) { cmd = path.join(target, 'Contents', 'MacOS', 'applet'); args = []; }
 const env = Object.assign({}, process.env, {
-  VRX_SELFTEST_WALK: path.join(__dirname, 'ui_walk.js'), VRX_SELFTEST_PICK: zipFile + '|' + fw, VRX_SELFTEST_OUT: out, VRX_UF2_DIRS: drive,
+  VRX_SELFTEST_WALK: path.join(__dirname, 'ui_walk.js'), VRX_SELFTEST_PICK: zipFile + '|' + fw, VRX_SELFTEST_OUT: out, VRX_UF2_DIRS: drive + path.delimiter + drive2,
   APPIMAGE_EXTRACT_AND_RUN: '1'
 });
 console.log('Opening ' + target);

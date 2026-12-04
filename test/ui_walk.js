@@ -230,6 +230,11 @@
       if (opts.drive !== false) {
         var inst = await until(function () { return all('button').filter(function (b) { return /^INSTALL 4\.14$/.test(norm(b.textContent)) && !b.disabled; })[0]; }, 12000);
         ok(/VRX in Update Mode/.test(body()), 'update-mode drive labelled "VRX in Update Mode"');
+        var tiles = all('button').filter(function (b) { return /^INSTALL 4\.14$/.test(norm(b.textContent)); });
+        if (tiles.length > 1) {
+          ok(!!all('button').filter(function (b) { return /^INSTALL ON ALL \d+$/.test(norm(b.textContent)); })[0], 'several VRXs in update mode: INSTALL ON ALL shown');
+          ok(tiles.every(function (b) { return b.getBoundingClientRect().height >= 50; }), 'several VRXs in update mode: each gets a big Install button (' + tiles.map(function (b) { return Math.round(b.getBoundingClientRect().height); }).join(', ') + ' px)');
+        }
         {
           if (!inst) all('button').filter(function (b) { return /INSTALL/.test(b.textContent); }).forEach(function (b) { note('install button: "' + norm(b.textContent) + '" disabled=' + b.disabled + ' title="' + (b.title || '') + '"'); });
           if (!inst) note('firmware page: ' + norm(body()).split('(RP2040)').slice(1).join(' ').slice(0, 700));

@@ -25,8 +25,10 @@ async def main():
 fs.writeFileSync(process.argv[1], require(process.argv[3]).make([{name:"VRX-414\\\\VRX-414.elf",bytes:Buffer.alloc(1000,7)},{name:"VRX-414\\\\VRX-414.uf2",bytes:fs.readFileSync(process.argv[2])},{name:"VRX-414\\\\VRX_Release_Notes.txt",bytes:Buffer.from(notes)}]));''',
         zipf, fw, os.path.join(HERE, '..', 'app', 'fwzip.js')])
     open(os.path.join(drive, 'INFO_UF2.TXT'), 'w').write('UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n')
+    drive2 = os.path.join(tmp, 'drives', 'RPI-RP2 1'); os.makedirs(drive2)
+    open(os.path.join(drive2, 'INFO_UF2.TXT'), 'w').write('UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2\n')
     pf = os.path.join(tmp, 'port')
-    env = dict(os.environ, VRX_UF2_DIRS=drive)
+    env = dict(os.environ, VRX_UF2_DIRS=drive + os.pathsep + drive2)
     srv = subprocess.Popen(['node', os.path.join(HERE, '..', 'app', 'server.js'), '--no-open', '--port', '0', '--simulate', '2',
                             '--data', tmp, '--port-file', pf, '--log', os.path.join(tmp, 'app.log')], env=env)
     code = 1

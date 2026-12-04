@@ -2,6 +2,9 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
+## 0.1.11
+- **Firmware tab, several VRXs in update mode:** they're shown as compact tiles side by side, each with a big Install button, so they all fit on screen. A new **INSTALL ON ALL** button installs on every VRX that's ready in one click. With one VRX the card is as before.
+
 ## 0.1.10
 - **"Install on each VRX as it appears" keeps going.** On a Mac, a VRX in update mode often mounts at a name an earlier one used (RPI-RP2, RPI-RP2 1…), and those were being skipped as already done. Each VRX in update mode now counts as new, however its drive is named.
 - **Presets can be renamed.** In Presets, pick one and change its name in the box under the list, then Rename. Its settings stay as they are.
