@@ -218,7 +218,7 @@
         return true;
       }
       if (await choose('the .zip')) {
-        ok(await until(function () { return /Checked: all/i.test(body()) && /from VRX-414\.zip/.test(body()); }, 30000), 'Zaxcom-style .zip chosen: .uf2 taken out of it and checked');
+        ok(await until(function () { return /Checked: all/i.test(body()) && /from VRX-414\.zip/.test(body()) && !/kept from last time/.test(body()); }, 30000), 'Zaxcom-style .zip chosen: .uf2 taken out of it and checked');
         ok(/4\.14/.test(body()), 'version 4.14 read from the file name');
         ok(/WHAT.S NEW/i.test(body()) && /Walk test entry for 4\.14/.test(body()), 'release notes from the .zip shown');
         if (!/Checked: all/i.test(body())) note('firmware step 1 says: ' + norm(body()).split('FIRMWARE FILE')[1].slice(0, 300));
