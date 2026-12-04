@@ -30,11 +30,21 @@ class SimPort extends EventEmitter {
     this.deframer = new V.Deframer((f) => this.onFrame(f));
     this.open = false;
   }
-  start() { this.open = true; return this; }
+  // Tests: VRX_SIM_SILENT=2 makes sim unit 2 stop answering VRX_SIM_SILENT_AFTER ms (default 4000) after it starts,
+  // like a VRX that went quiet on a busy hub. Reopening the port wakes it, unless VRX_SIM_SILENT_STAYS is set.
+  start() {
+    this.open = true;
+    const n = Number(process.env.VRX_SIM_SILENT || 0);
+    if (n === this.serial - 1000 && (!this.wentSilent || process.env.VRX_SIM_SILENT_STAYS)) {
+      this.silent = this.wentSilent && !!process.env.VRX_SIM_SILENT_STAYS;
+      if (!this.wentSilent) setTimeout(() => { this.silent = true; this.wentSilent = true; }, Number(process.env.VRX_SIM_SILENT_AFTER || 4000));
+    } else this.silent = false;
+    return this;
+  }
   close() { this.open = false; }
   write(buf) { if (this.open) this.deframer.push(Buffer.from(buf)); }
   onFrame(f) {
-    if (f.cmd !== 0x80) return;
+    if (f.cmd !== 0x80 || this.silent) return;
     if (f.payload.length === 4) {
       const out = Buffer.concat([Buffer.from('\x1b[0m\r\r', 'latin1'), V.frame(0x80, this.settings, 0xff), Buffer.from('\r\r', 'latin1'),
         V.frame(0x20, Buffer.from(('VRX sim sn' + this.serial + '\0'.repeat(16)).slice(0, 16), 'latin1'))]);

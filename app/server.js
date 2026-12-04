@@ -71,6 +71,7 @@ class Unit {
   constructor(dev, port, usb) {
     this.dev = dev; this.port = port; this.usb = usb || {};
     this.raw = null; this.model = null; this.info = ''; this.error = ''; this.lastRead = 0;
+    this.silent = false; this.reopened = 0; // a VRX that stops answering: reopened once, then flagged
     this.queue = Promise.resolve(); this.waiters = [];
     this.deframer = new V.Deframer((f) => this.onFrame(f), (s) => { if (opt.trace && s.length && s.some((x) => x > 0x20 && x < 0x7f)) log(this.tag(), 'text', JSON.stringify(s.toString('latin1'))); });
     port.on('data', (b) => { if (opt.trace) log(this.tag(), 'rx', hex(b)); this.deframer.push(b); });
@@ -90,7 +91,11 @@ class Unit {
     if (f.cmd === 0x80 && f.payload.length >= V.HEADER) {
       const m = V.decode(f.payload);
       if (m.error) { this.error = 'This VRX reports ' + m.error + '; it is shown but not written.'; log(this.tag(), 'settings ignored:', m.error); }
-      else { this.error = ''; portErrors.delete(this.dev); this.raw = f.payload; this.model = m; this.lastRead = Date.now(); touch(); }
+      else {
+        if (this.silent || this.reopened) log(this.tag(), 'answering again');
+        this.error = ''; this.silent = false; this.reopened = 0; portErrors.delete(this.dev);
+        this.raw = f.payload; this.model = m; this.lastRead = Date.now(); touch();
+      }
       this.waiters.splice(0).forEach((w) => w(!m.error));
     } else if (f.cmd === 0x20) {
       this.info = f.payload.toString('latin1').replace(/\0.*$/s, '').trim();
@@ -114,21 +119,43 @@ class Unit {
       const ok = await this.job(() => this.read());
       misses = ok ? 0 : misses + 1;
       if (!ok && !this.raw && misses === 3) { this.error = 'No answer from this port yet.'; touch(); }
-      await sleep(this.raw ? 5000 : 1500);
+      // A VRX that was answering and has stopped (seen on a busy USB hub: it stays silent until it's
+      // unplugged): reopen its port once, like plugging it in again; if it's still silent, say so, and
+      // writes skip it at once instead of waiting on it.
+      if (!ok && this.raw && misses === 3) {
+        if (!this.reopened) {
+          this.reopened = Date.now(); misses = 0;
+          log(this.tag(), 'stopped answering; reopening the port');
+          try { this.port.close(); } catch (e) { /* already gone */ }
+          await sleep(500);
+          if (!this.gone) this.port.start();
+        } else if (!this.silent) {
+          this.silent = true;
+          this.error = 'This VRX stopped answering. Unplug it and plug it back in.';
+          log(this.tag(), 'still not answering after reopening the port');
+          touch();
+        }
+      }
+      await sleep(ok && this.raw ? 5000 : 1500);
     }
   }
   write(want) {
     return this.job(async () => {
       if (!this.raw) throw new Error('This VRX has not been read yet.');
+      if (this.silent) { log(this.tag(), 'write skipped: not answering'); return { confirmed: false, silent: true, diffs: ['not answering'] }; }
       const p = V.encode(this.raw, want);
+      const t0 = Date.now();
       this.send(V.frame(0x80, p));
-      await sleep(1000);
-      let ok = await this.read(2000);
-      if (!ok) { await sleep(500); ok = await this.read(2000); }
-      if (!ok) return { confirmed: false, diffs: ['no answer after writing'] };
-      const diffs = V.differences(want, this.model);
-      log(this.tag(), 'write', diffs.length ? 'NOT confirmed: ' + diffs.join(', ') : 'confirmed');
-      return { confirmed: !diffs.length, diffs };
+      // Read it back to confirm. Zaxcom's app waits about 1 s; this asks from 0.5 s and keeps asking
+      // (up to about 4 s) until the unit answers with the new settings.
+      await sleep(500);
+      let ok = false, diffs = ['no answer after writing'];
+      while (Date.now() - t0 < 4000) {
+        if (await this.read(900)) { ok = true; diffs = V.differences(want, this.model); if (!diffs.length) break; }
+        await sleep(250);
+      }
+      log(this.tag(), 'write', !ok ? 'no answer after writing' : diffs.length ? 'NOT confirmed: ' + diffs.join(', ') : 'confirmed', '(' + (Date.now() - t0) + ' ms)');
+      return { confirmed: ok && !diffs.length, diffs };
     });
   }
   view(uuid) {

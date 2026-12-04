@@ -353,28 +353,35 @@ class Component extends DCLogic {
     const units = this.unitList(), snap = copy(this.state.edit), k = ids.length, names = ids.map((i) => units[i].savedName);
     const step = (j, half, stage) => this.setState({ wr: Object.assign({}, this.state.wr, { done: j, pct: Math.round((j + (half ? 0.5 : 0)) / k * 100), stage }) });
     this.setState({ wr: { ids, names, live: true, pct: 0, done: 0, finished: false, stage: 'Sending…' }, warn: '' });
-    const ok = [], late = [], failed = [];
-    for (let j = 0; j < k; j++) {
-      const u = units[ids[j]];
-      step(j, false, 'Sending…');
+    const ok = [], late = [], failed = [], silent = [];
+    // Every unit at once: each VRX has its own USB port, so they don't wait for each other.
+    let finished = 0;
+    step(0, false, 'Sending to ' + k + ' unit' + (k > 1 ? 's' : '') + '…');
+    await Promise.all(ids.map(async (id) => {
+      const u = units[id];
       try {
-        await this.link.vrxWrite(this.toVrx(u.raw, snap));
-        step(j, true, 'Waiting for the unit to confirm…');
-        (await this.link.vrxWaitFor(u.uuid, (r) => this.matches(r, snap), 10000) ? ok : late).push(ids[j]);
-      } catch (e) { failed.push(ids[j]); }
-    }
+        const r = await this.link.vrxWrite(this.toVrx(u.raw, snap));
+        if (r && r.silent) silent.push(id);
+        else if ((r && r.confirmed) || await this.link.vrxWaitFor(u.uuid, (x) => this.matches(x, snap), 3000)) ok.push(id);
+        else late.push(id);
+      } catch (e) { failed.push(id); }
+      finished++;
+      step(finished, false, finished < k ? 'Confirmed ' + finished + ' of ' + k + '…' : 'Done');
+    }));
+    const order = (list) => list.sort((x, y) => ids.indexOf(x) - ids.indexOf(y));
+    [ok, late, failed, silent].forEach(order);
     const t = this.clock(), ui = Object.assign({}, this.state.uiU);
     ok.forEach((i) => { const u = units[i]; ui[u.uuid] = Object.assign({}, ui[u.uuid], { lastSent: t }); });
     const nm = (list) => list.map((i) => units[i].savedName).join(', ');
     const allOk = ok.length === k;
     const msg = allOk ? 'Written to ' + k + ' VRX unit' + (k > 1 ? 's' : '')
-      : [ok.length ? 'Confirmed: ' + nm(ok) + '.' : '', late.length ? 'Sent, but not confirmed yet: ' + nm(late) + '.' : '', failed.length ? 'The bridge refused: ' + nm(failed) + '.' : ''].filter(Boolean).join(' ');
+      : [ok.length ? 'Confirmed: ' + nm(ok) + '.' : '', late.length ? 'Sent, but not confirmed yet: ' + nm(late) + '.' : '', silent.length ? 'Not answering, so not sent: ' + nm(silent) + '. Unplug ' + (silent.length > 1 ? 'them' : 'it') + ' and plug back in.' : '', failed.length ? 'Couldn’t send: ' + nm(failed) + '.' : ''].filter(Boolean).join(' ');
     this.setState(Object.assign({
       wr: Object.assign({}, this.state.wr, { pct: 100, done: k, finished: true, allOk, result: msg }), uiU: ui,
       base: allOk ? snap : this.state.base, baseText: allOk ? 'Last written at ' + t : this.state.baseText, raw: allOk ? {} : this.state.raw, flashIds: ok
     }, this.flashPatch('sent'), allOk ? {} : this.toastPatch(msg, true)));
     clearTimeout(this._wc);
-    this._wc = setTimeout(() => this.setState({ wr: null }), allOk ? 1800 : 3500);
+    this._wc = setTimeout(() => this.setState({ wr: null }), allOk ? 1200 : 4000);
   }
   // First data from the bridge: load the first unit into the editor.
   autoLoad() {
@@ -424,8 +431,8 @@ class Component extends DCLogic {
         nameBorder: !okName ? 'var(--c-ff4d4d, #ff4d4d)' : nm ? 'var(--c-f5b51c, #f5b51c)' : 'var(--c-50545a, #50545a)',
         noSave: !nm || !okName, saveOpacity: nm && okName ? '1' : '0.4',
         saveBg: nm && okName ? 'var(--c-f5b51c, #f5b51c)' : 'var(--c-2a2c30, #2a2c30)', saveFg: nm && okName ? 'var(--c-000000, #000000)' : 'var(--c-c9ccd1, #c9ccd1)', saveBorder: nm && okName ? 'var(--c-f5b51c, #f5b51c)' : 'var(--c-6b7077, #6b7077)',
-        status: !p ? (u.lastSent ? 'Sent ✓ ' + u.lastSent : 'Matches editor') : u.send ? 'Will change on Write' : 'Different · skipped',
-        statusColor: !p ? 'var(--c-6fdc8f, #6fdc8f)' : u.send ? 'var(--c-ff8a8a, #ff8a8a)' : 'var(--c-8d929a, #8d929a)',
+        status: u.raw.error ? 'Not answering: unplug it and plug it back in' : !p ? (u.lastSent ? 'Sent ✓ ' + u.lastSent : 'Matches editor') : u.send ? 'Will change on Write' : 'Different · skipped',
+        statusColor: u.raw.error ? 'var(--c-ff8a8a, #ff8a8a)' : !p ? 'var(--c-6fdc8f, #6fdc8f)' : u.send ? 'var(--c-ff8a8a, #ff8a8a)' : 'var(--c-8d929a, #8d929a)',
         toggle: () => setUnit(i, { send: !u.send }),
         onName: (e) => setUnit(i, { name: e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 15) }),
         saveName: () => {
@@ -618,7 +625,7 @@ class Component extends DCLogic {
       closeSel: () => this.setState({ sel: false }),
       selOpen: !!st.sel && total > 0,
       selAll: () => this.setAllSend(true), selNone: () => this.setAllSend(false),
-      selRows: liveUnits.map((u, i) => ({ name: u.savedName, serial: u.serial, on: !!u.send, state: pending(u) ? 'different from the editor' : 'already matches the editor',
+      selRows: liveUnits.map((u, i) => ({ name: u.savedName, serial: u.serial, on: !!u.send, state: u.raw.error ? 'not answering: unplug and plug back in' : pending(u) ? 'different from the editor' : 'already matches the editor',
         border: u.send ? accent : 'var(--c-45484d, #45484d)', bg: u.send ? 'rgba(0,210,255,0.08)' : 'var(--c-2a2c30, #2a2c30)', toggle: () => setUnit(i, { send: !u.send }) })),
       selCount: n + ' of ' + total + ' selected', selNoneOn: n === 0, selBtnOpacity: n ? '1' : '0.45',
       selBtn: 'WRITE',
