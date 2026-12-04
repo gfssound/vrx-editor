@@ -159,6 +159,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <div style="display: flex; flex-direction: column; gap: 6px; padding: 16px 18px">
 <sc-for list="{{presetRows}}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid {{p.border}}; background: {{p.bg}}; color: var(--c-eceef1, #eceef1); font-size: 15px; font-weight: 600; font-family: inherit; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid {{p.ring}}; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{p.dot}}"></span></span>{{p.label}}</button></sc-for>
 <sc-if value="{{pShowName}}" hint-placeholder-val="{{false}}"><label style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--c-b9bdc4, #b9bdc4)">New preset name<input value="{{pName}}" onChange="{{onPName}}" maxlength="20" style="min-height: 40px; border-radius: 8px; border: 1px solid var(--c-50545a, #50545a); background: var(--c-1d1f22, #1d1f22); color: var(--c-ffffff, #ffffff); font-size: 15px; padding: 0 12px; font-family: inherit"></label></sc-if>
+<sc-if value="{{pShowRename}}" hint-placeholder-val="{{false}}"><label style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--c-b9bdc4, #b9bdc4)">Preset name<span style="display: flex; gap: 8px"><input value="{{pRename}}" onChange="{{onPRename}}" maxlength="20" aria-label="Preset name" style="flex: 1; min-width: 0; min-height: 40px; border-radius: 8px; border: 1px solid var(--c-50545a, #50545a); background: var(--c-1d1f22, #1d1f22); color: var(--c-ffffff, #ffffff); font-size: 15px; padding: 0 12px; font-family: inherit"><button type="button" onClick="{{pDoRename}}" disabled="{{pRenameOff}}" style="min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--c-6b7077, #6b7077); background: var(--c-2a2c30, #2a2c30); color: var(--c-eceef1, #eceef1); font-weight: 700; font-family: inherit; opacity: {{pRenameOpacity}}; cursor: pointer">Rename</button></span></label></sc-if>
 <span role="status" style="min-height: 18px; font-size: 13px; color: {{pMsgColor}}">{{pMsg}}</span>
 </div>
 <div style="display: flex; align-items: center; gap: 8px; padding: 12px 18px 16px; border-top: 1px solid var(--c-33363b, #33363b)">
@@ -535,7 +536,7 @@ class Component extends DCLogic {
 
     // A preset holds every setting and the channels (like the presets of Zaxcom's own VRX page).
     const snapshot = () => JSON.parse(JSON.stringify(this.state.edit));
-    const pickP = (k) => this.setState({ pSel: k, pMsg: '', pOk: false });
+    const pickP = (k) => this.setState({ pSel: k, pMsg: '', pOk: false, pRename: k >= 0 && PRESETS[k] ? PRESETS[k].name : '' });
     const presetRows = PRESETS.map((p, k) => ({ label: p.name, on: st.pSel === k, pick: () => pickP(k) })).concat([{ label: '+ New preset', on: st.pSel === -1, pick: () => pickP(-1) }])
       .map((p) => Object.assign(p, { ring: p.on ? accent : 'var(--c-8d929a, #8d929a)', dot: p.on ? accent : 'transparent', border: p.on ? accent : 'var(--c-45484d, #45484d)', bg: p.on ? 'rgba(0,210,255,0.08)' : 'var(--c-2a2c30, #2a2c30)' }));
     const tab = (id, label) => ({ label, on: st.tab === id, bg: st.tab === id ? 'linear-gradient(180deg, var(--c-4a4f57, #4a4f57), var(--c-33373d, #33373d))' : 'transparent', fg: st.tab === id ? 'var(--c-ffffff, #ffffff)' : 'var(--c-c9ccd1, #c9ccd1)', pick: () => this.setState({ tab: id }) });
@@ -654,9 +655,24 @@ class Component extends DCLogic {
           }
         };
       })(),
-      openPresets: () => this.setState({ dlg: true, pMsg: '', pOk: false, pName: '' }),
+      openPresets: () => this.setState({ dlg: true, pMsg: '', pOk: false, pName: '', pRename: st.pSel >= 0 && PRESETS[st.pSel] ? PRESETS[st.pSel].name : '' }),
       dlgOpen: st.dlg, closeDlg: () => this.setState({ dlg: false }),
       presetRows, pShowName: st.pSel === -1, pName: st.pName,
+      // Rename the picked preset (its settings stay as they are).
+      pShowRename: st.pSel >= 0 && !!PRESETS[st.pSel], pRename: st.pRename || '',
+      onPRename: (e) => this.setState({ pRename: e.target.value, pMsg: '' }),
+      pRenameOff: !(st.pSel >= 0 && PRESETS[st.pSel] && String(st.pRename || '').trim() && String(st.pRename).trim() !== PRESETS[st.pSel].name),
+      pRenameOpacity: st.pSel >= 0 && PRESETS[st.pSel] && String(st.pRename || '').trim() && String(st.pRename).trim() !== PRESETS[st.pSel].name ? '1' : '0.4',
+      pDoRename: () => {
+        const s = this.state, all = this.presetList(), k = s.pSel, nm = String(s.pRename || '').trim();
+        if (k < 0 || !all[k]) return;
+        const old = all[k].name;
+        if (!nm) return this.setState({ pMsg: 'Enter a preset name.', pOk: false });
+        if (nm === old) return;
+        if (all.some((p, j) => j !== k && p.name === nm)) return this.setState({ pMsg: 'There is already a preset called "' + nm + '".', pOk: false });
+        this.putPresets(all.map((p, j) => (j === k ? Object.assign({}, p, { name: nm }) : p)), k,
+          Object.assign({ pRename: nm, pMsg: '✓ Renamed "' + old + '" to "' + nm + '".', pOk: true }, this.state.lastP === old ? this.lastPatch(nm) : {}));
+      },
       onPName: (e) => this.setState({ pName: e.target.value, pMsg: '' }),
       pMsg: st.pMsg, pMsgColor: st.pOk ? 'var(--c-6fdc8f, #6fdc8f)' : 'var(--c-ff8a8a, #ff8a8a)',
       pNoSel: st.pSel < 0, pSelOpacity: st.pSel < 0 ? '0.4' : '1',
@@ -667,7 +683,7 @@ class Component extends DCLogic {
           const nm = String(s.pName).trim();
           if (!nm) return this.setState({ pMsg: 'Enter a preset name.', pOk: false });
           if (all.some((p) => p.name === nm)) return this.setState({ pMsg: 'There is already a preset called "' + nm + '".', pOk: false });
-          return this.putPresets(all.concat([{ name: nm, data: snapshot() }]), all.length, Object.assign({ pSel: all.length, pName: '', pMsg: '✓ Stored as "' + nm + '".', pOk: true }, this.lastPatch(nm)));
+          return this.putPresets(all.concat([{ name: nm, data: snapshot() }]), all.length, Object.assign({ pSel: all.length, pName: '', pRename: nm, pMsg: '✓ Stored as "' + nm + '".', pOk: true }, this.lastPatch(nm)));
         }
         if (!all[s.pSel]) return;
         this.putPresets(all.map((p, k) => (k === s.pSel ? Object.assign({}, p, { data: snapshot() }) : p)), s.pSel, Object.assign({ pMsg: '✓ Stored in "' + all[s.pSel].name + '".', pOk: true }, this.lastPatch(all[s.pSel].name)));

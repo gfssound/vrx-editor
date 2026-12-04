@@ -17,6 +17,8 @@ function create(log, touch) {
   const known = {};          // unit serial -> firmware version at its last read
   let pending = [];          // { at, file, version }
   let lastGone = null;       // { name, at }: the VRX that most recently left the list
+  let appeared = 0;          // counts drive appearances: the Mac reuses mount paths (RPI-RP2, RPI-RP2 1…), so each
+                             // new VRX in update mode gets its own number (`seen`) for "install on each as it appears"
   let scanning = null; // the scan in progress
   const justDone = new Map(); // drive path -> time a copy finished there (the drive takes a moment to go away)
 
@@ -56,7 +58,7 @@ function create(log, touch) {
         seen.add(dir);
         if (!drives.has(dir)) {
           const likely = lastGone && Date.now() - lastGone.at < 60000 ? lastGone.name : '';
-          drives.set(dir, { id: dir, path: dir, volume: path.basename(dir.replace(/[\\/]+$/, '')) || dir, infoText: info.trim(), state: 'ready', progress: 0, file: '', likely, error: '' });
+          drives.set(dir, { id: dir, seen: ++appeared, path: dir, volume: path.basename(dir.replace(/[\\/]+$/, '')) || dir, infoText: info.trim(), state: 'ready', progress: 0, file: '', likely, error: '' });
           log('firmware: update drive found at', dir, JSON.stringify(info.trim()), likely ? '(probably ' + likely + ')' : '');
           touch();
         }
@@ -140,7 +142,7 @@ function create(log, touch) {
   function view() {
     pending = pending.filter((p) => Date.now() - p.at < PENDING_MS);
     return {
-      drives: [...drives.values()].map((d) => ({ id: d.id, volume: d.volume, infoText: d.infoText, state: d.state, progress: d.progress, file: d.file, likely: d.likely })),
+      drives: [...drives.values()].map((d) => ({ id: d.id, seen: d.seen, volume: d.volume, infoText: d.infoText, state: d.state, progress: d.progress, file: d.file, likely: d.likely })),
       results: results.slice(),
       waiting: pending.length,
       copying: [...drives.values()].some((d) => d.state === 'copying')

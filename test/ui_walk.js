@@ -130,15 +130,24 @@
         click(btn('Store current', pd), 'Store current'); await sleep(800);
         var ps = (await state()).presets;
         ok(ps && ps.presets && ps.presets.some(function (p) { return p.name === 'Walk Test'; }), 'preset stored');
-        var item = all('button', pd).filter(function (b) { return /Walk Test/.test(b.textContent); })[0];
+        // rename it
+        var rn = byLabel('Preset name', pd);
+        if (ok(!!rn && rn.value === 'Walk Test', 'rename box shows the picked preset\'s name')) {
+          setInput(rn, 'Walk Renamed'); await sleep(150);
+          click(btn('Rename', pd), 'Rename'); await sleep(800);
+          var ps1 = (await state()).presets;
+          ok(ps1 && ps1.presets.some(function (p) { return p.name === 'Walk Renamed'; }) && !ps1.presets.some(function (p) { return p.name === 'Walk Test'; }), 'preset renamed (saved)');
+          ok(/Renamed "Walk Test" to "Walk Renamed"/.test(norm(pd.innerText)), 'pop-up confirms the rename');
+        }
+        var item = all('button', pd).filter(function (b) { return /Walk Renamed/.test(b.textContent); })[0];
         if (click(item, 'the stored preset')) {
           await sleep(200);
           click(btn('Recall', pd), 'Recall'); await sleep(500);
           pd = dialog('Presets') || pd;
-          if (!dialog('Presets')) { click(btn('PRESETS'), 'PRESETS again'); pd = await until(function () { return dialog('Presets'); }, 3000); item = pd && all('button', pd).filter(function (b) { return /Walk Test/.test(b.textContent); })[0]; if (item) item.click(); await sleep(200); }
+          if (!dialog('Presets')) { click(btn('PRESETS'), 'PRESETS again'); pd = await until(function () { return dialog('Presets'); }, 3000); item = pd && all('button', pd).filter(function (b) { return /Walk Renamed/.test(b.textContent); })[0]; if (item) item.click(); await sleep(200); }
           if (pd) { click(btn('Delete', pd), 'Delete'); await sleep(800); }
           var ps2 = (await state()).presets;
-          ok(!(ps2 && ps2.presets || []).some(function (p) { return p.name === 'Walk Test'; }), 'preset deleted');
+          ok(!(ps2 && ps2.presets || []).some(function (p) { return p.name === 'Walk Renamed'; }), 'preset deleted');
         }
       }
       await closeDialogs();

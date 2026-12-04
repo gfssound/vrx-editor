@@ -127,7 +127,7 @@
   function applyTheme(t) { theme = t === 'light' ? 'light' : 'dark'; try { document.documentElement.setAttribute('data-theme', theme); } catch (e) { /* no page */ } }
   function refresh() {
     state.vrx = { vrxs: units.map(view) };
-    state.fw = { drives: fw.drives.map(function (d) { return { id: d.id, volume: d.volume, infoText: d.infoText, state: d.state, progress: d.progress, error: d.error, file: d.file, likely: d.likely }; }), results: fw.results.slice(0, 20), waiting: fw.pending.filter(function (p) { return Date.now() - p.at < 15 * 60000; }).length, copying: fw.drives.some(function (d) { return d.state === 'copying'; }) };
+    state.fw = { drives: fw.drives.map(function (d) { return { id: d.id, seen: d.seen, volume: d.volume, infoText: d.infoText, state: d.state, progress: d.progress, error: d.error, file: d.file, likely: d.likely }; }), results: fw.results.slice(0, 20), waiting: fw.pending.filter(function (p) { return Date.now() - p.at < 15 * 60000; }).length, copying: fw.drives.some(function (d) { return d.state === 'copying'; }) };
     state.portErrors = ports.map(function (k) { return { port: HINTS[k].error.replace(/^could not open (\S+).*/, '$1'), error: HINTS[k].error, hint: HINTS[k].hint }; });
   }
   function find(uuid) { for (var i = 0; i < units.length; i++) if (units[i].model.uuid === uuid) return units[i]; return null; }
@@ -233,7 +233,9 @@
   function gone(model) { lastGone = { name: model.unitName, at: Date.now() }; }
   function newDrive(model) {
     var likely = lastGone && Date.now() - lastGone.at < 60000 ? lastGone.name : '';
-    fw.drives.push({ id: 'drv' + (++driveNo), model: model, volume: 'RPI-RP2', infoText: 'UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2', state: 'ready', progress: 0, error: '', file: '', likely: likely });
+    // Like a Mac: the drive mounts at the first free path (RPI-RP2, RPI-RP2 1…), so paths get reused.
+    var slot = 0; while (fw.drives.some(function (x) { return x.slot === slot; })) slot++;
+    fw.drives.push({ id: '/Volumes/RPI-RP2' + (slot ? ' ' + slot : ''), slot: slot, seen: ++driveNo, model: model, volume: 'RPI-RP2' + (slot ? ' ' + slot : ''), infoText: 'UF2 Bootloader v3.0\nModel: Raspberry Pi RP2\nBoard-ID: RPI-RP2', state: 'ready', progress: 0, error: '', file: '', likely: likely });
   }
   var driveNo = 0;
   function infoVersion(info) { var m = String(info || '').match(/^VRX\s+(\S+)/); return m ? m[1] : ''; }

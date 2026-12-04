@@ -143,17 +143,21 @@ class Component extends DCLogic {
       note('firmware file not taken: ' + (err.message || err));
     }
   }
+  // A drive is remembered by when it appeared (`seen`), not by its path: the Mac mounts the next VRX at a path
+  // an earlier one used (RPI-RP2, RPI-RP2 1…), and "install on each as it appears" must still install it.
+  driveKey(d) { return d.seen ? d.id + '#' + d.seen : d.id; }
   install(id) {
     const f = this.state.file;
     if (!f || !f.check.ok) return;
-    this.setState({ err: '', started: Object.assign({}, this.state.started, { [id]: true }) });
+    const fw = this.link && this.link.state.fw, d = fw && fw.drives.find((x) => x.id === id);
+    this.setState({ err: '', started: Object.assign({}, this.state.started, { [d ? this.driveKey(d) : id]: true }) });
     this.link.fwInstall(id, f.bytes, f.name).catch((e) => this.setState({ err: e.message }));
   }
   // With "Install on each VRX as it appears" on, every new drive gets the checked file once.
   autoInstall() {
     const f = this.state.file, fw = this.link && this.link.state.fw;
     if (!this.state.auto || !f || !f.check.ok || !fw) return;
-    fw.drives.forEach((d) => { if (d.state === 'ready' && !this.state.started[d.id]) this.install(d.id); });
+    fw.drives.forEach((d) => { if (d.state === 'ready' && !this.state.started[this.driveKey(d)]) this.install(d.id); });
   }
   renderVals() {
     const L = this.link, st = this.state;
