@@ -269,7 +269,7 @@
       var before = clone(x.model), after;
       try { after = apply(x.model, want); } catch (e) { note(x.model.unitName + ': refused: ' + e.message, 'bad'); emit(); return Promise.reject(e); }
       var mode = opts.writes;
-      return sleep(1000).then(function () {
+      return sleep(550).then(function () {
         if (!find(want.uuid)) throw new Error('That VRX is no longer connected.');
         if (mode === 'noanswer') { note(x.model.unitName + ': sent, no answer after writing', 'bad'); emit(); return { ok: true, confirmed: false, diffs: ['no answer after writing'] }; }
         if (mode === 'late') {
