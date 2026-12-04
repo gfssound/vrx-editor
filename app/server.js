@@ -18,6 +18,7 @@ const V = require('./vrx');
 const { scan, SerialPort, serialLibrary } = require('./ports');
 const { SimPort } = require('./sim');
 const Firmware = require('./firmware');
+const UF2 = require('./uf2');
 const FwZip = require('./fwzip');
 
 const Update = require('./update');
@@ -291,6 +292,20 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, r);
     }
     // A Zaxcom download (.zip): the .uf2 and release notes inside it, for the page to check and show.
+    // The last firmware chosen on the Firmware tab, kept in the data folder so it survives switching tabs,
+    // restarts and app updates, until another is chosen. (Only a file that passed its check is kept.)
+    if (url.pathname === '/api/firmware/kept' && req.method === 'POST') {
+      const k = JSON.parse((await rawBody(req, 96 * 1024 * 1024)).toString('utf8'));
+      const bytes = Buffer.from(String(k.b64 || ''), 'base64');
+      if (!UF2.parse(bytes, k.name).ok) return send(res, 400, { error: 'Only a firmware file that passes its check is kept.' });
+      fs.mkdirSync(path.join(DATA, 'firmware'), { recursive: true });
+      fs.writeFileSync(path.join(DATA, 'firmware', 'kept.json'), JSON.stringify({ name: String(k.name || 'firmware.uf2').slice(0, 120), fromZip: String(k.fromZip || '').slice(0, 120), notesName: String(k.notesName || '').slice(0, 120), notesText: String(k.notesText || '').slice(0, 200000), keptAt: new Date().toISOString(), b64: bytes.toString('base64') }));
+      log('firmware: keeping', k.name, '(' + bytes.length + ' bytes)', k.fromZip ? 'from ' + k.fromZip : '');
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/firmware/kept' && req.method === 'GET') {
+      try { return send(res, 200, JSON.parse(fs.readFileSync(path.join(DATA, 'firmware', 'kept.json'), 'utf8'))); } catch (e) { return send(res, 200, {}); }
+    }
     if (url.pathname === '/api/firmware/unzip' && req.method === 'POST') {
       const data = await rawBody(req, 128 * 1024 * 1024);
       const name = url.searchParams.get('name') || 'The zip';

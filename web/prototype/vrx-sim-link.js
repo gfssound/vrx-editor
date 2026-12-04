@@ -308,6 +308,9 @@
     fwCheck: function (buf, name) { return parseUf2(buf, name); },
     fwNotes: function (text, version) { return notesFor(text, version); },
     // Zaxcom's .zip as downloaded: the browser's own unzip (the app does this in its server, app/fwzip.js).
+    // The last firmware chosen, kept for this page (the app keeps it on the computer), so a tab switch doesn't lose it.
+    fwKept: function () { return Promise.resolve(link._keptFw || null); },
+    fwKeep: function (k) { link._keptFw = Object.assign({}, k); return Promise.resolve(); },
     fwUnzip: async function (file) {
       var b = new Uint8Array(await file.arrayBuffer()), dv = new DataView(b.buffer), out = [], e = -1;
       for (var i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }

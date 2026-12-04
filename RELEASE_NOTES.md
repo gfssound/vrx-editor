@@ -2,6 +2,9 @@
 
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
+## 0.1.12
+- **The Firmware tab remembers the firmware you chose.** It's kept on your computer and is still there after switching tabs, quitting and reopening, or updating the app, until you choose a different one (it says "kept from last time"). Only a file that passed its check is kept. The "Install on each VRX as it appears" tick also stays set while the app is open.
+
 ## 0.1.11
 - **Fixed: installing on five or more VRXs at once could freeze the firmware install.** A VRX drive that stops responding mid-copy tied up the few background workers the app uses for files, so every other copy, and the search for new VRXs in update mode, waited forever. Now at most **three copies run at a time** (six at once through one hub ran at a third of the speed and three hung); the rest show **Queued** and start as others finish. Each copy runs on its own, a copy that makes no progress for 30 s is stopped and reported ("This VRX stopped taking data…" with what to do), the others carry on, and quitting the app stops any copy still running.
 - **Firmware tab, several VRXs in update mode:** they're shown as compact tiles side by side, each with a big Install button, so they all fit on screen. A new **INSTALL ON ALL** button installs on every VRX that's ready in one click. With one VRX the card is as before.

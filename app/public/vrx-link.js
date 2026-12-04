@@ -77,6 +77,26 @@
         return { name: f.name, bytes: u.buffer };
       });
     },
+    // The last firmware chosen, kept by the app (and in memory for this page), so it's still there after switching
+    // tabs, a restart or an app update. Resolves { name, bytes, fromZip, notesName, notesText } or null.
+    fwKept() {
+      if (!link._kept) {
+        link._kept = fetch('/api/firmware/kept', { cache: 'no-store' }).then((r) => r.json()).then((k) => {
+          if (!k || !k.b64) return null;
+          const bin = atob(k.b64), u = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          return { name: k.name, bytes: u.buffer, fromZip: k.fromZip || '', notesName: k.notesName || '', notesText: k.notesText || '', keptAt: k.keptAt || '' };
+        }).catch(() => null);
+      }
+      return link._kept;
+    },
+    fwKeep(k) {
+      link._kept = Promise.resolve(Object.assign({}, k));
+      const u = new Uint8Array(k.bytes); let bin = '';
+      for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      return fetch('/api/firmware/kept', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: k.name, fromZip: k.fromZip || '', notesName: k.notesName || '', notesText: k.notesText || '', b64: btoa(bin) }) }).catch(() => {});
+    },
     // A line for the app's log (what happened to a chosen file), so a problem can be traced afterwards.
     note(text) { fetch('/api/note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: String(text) }) }).catch(() => {}); },
     async fwInstall(driveId, buf, name) {

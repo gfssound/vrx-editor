@@ -112,10 +112,21 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.link = (typeof window !== 'undefined' && window.GuiBridgeLink) || null;
-    this.state = { file: null, auto: false, err: '', started: {}, notesText: '', notesName: '', busy: '', pickErr: '', fromZip: '' };
+    this.state = { file: null, auto: !!(this.link && this.link._fwAuto), err: '', started: {}, notesText: '', notesName: '', busy: '', pickErr: '', fromZip: '' };
     if (this.link) this._unsub = this.link.subscribe(() => { this.autoInstall(); this.forceUpdate(); });
+    this.restoreKept();
   }
   componentWillUnmount() { if (this._unsub) this._unsub(); }
+  // The firmware chosen last time (kept by the app): back as soon as the tab opens, after a restart or an update too.
+  restoreKept() {
+    const L = this.link;
+    if (!L || !L.fwKept) return;
+    L.fwKept().then((k) => {
+      if (!k || this.state.file) return;
+      this.setState({ notesText: k.notesText, notesName: k.notesName, fromZip: k.fromZip, kept: true });
+      this.setFile(k.name, k.bytes);
+    });
+  }
   setFile(name, bytes) {
     const check = this.link.fwCheck(bytes, name);
     this.setState({ file: { name, bytes, check }, err: '' }, () => this.autoInstall());
@@ -143,7 +154,9 @@ class Component extends DCLogic {
       const buf = await read(fw);
       const notesText = notes ? new TextDecoder().decode(await read(notes)) : '';
       this.setState({ busy: '', pickErr: '', notesText, notesName: notes ? notes.name : '', fromZip });
+      this.setState({ kept: false });
       this.setFile(fw.name, buf);
+      if (L.fwKeep && L.fwCheck(buf, fw.name).ok) L.fwKeep({ name: fw.name, bytes: buf, fromZip, notesName: notes ? notes.name : '', notesText });
       note('firmware file chosen: ' + fw.name + ' (' + buf.byteLength + ' bytes)' + (fromZip ? ' from ' + fromZip : '') + (notes ? ', notes ' + notes.name : ''));
     } catch (err) {
       this.setState({ busy: '', pickErr: err.message || String(err) });
@@ -213,7 +226,7 @@ class Component extends DCLogic {
       pickHint: st.busy || st.pickErr || 'Zaxcom’s download as it is (VRX-414.zip), or the .uf2 from inside it.',
       pickHintColor: st.pickErr ? 'var(--c-ffc4c4, #ffc4c4)' : 'var(--c-8d929a, #8d929a)',
       hasFile: !!f,
-      fileName: f ? f.name : '', fileSize: f ? kb(f.check.size) + (st.fromZip ? ' · from ' + st.fromZip : '') : '',
+      fileName: f ? f.name : '', fileSize: f ? kb(f.check.size) + (st.fromZip ? ' · from ' + st.fromZip : '') + (st.kept ? ' · kept from last time' : '') : '',
       fileOk: ok,
       fileText: !f ? '' : ok ? 'Checked: all ' + f.check.blocks + ' blocks present and intact (' + kb(f.check.payload) + ' of firmware).' : f.check.problem,
       fileVersion: ok ? (f.check.version || 'not in the name') : '', fileBlocks: ok ? String(f.check.blocks) : '', fileFamily: ok ? f.check.families.join(', ') : '',
@@ -228,7 +241,7 @@ class Component extends DCLogic {
         };
       })(),
       units, noUnits: units.length === 0,
-      auto: st.auto, toggleAuto: (e) => this.setState({ auto: e.target.checked }, () => this.autoInstall()),
+      auto: st.auto, toggleAuto: (e) => { if (L) L._fwAuto = e.target.checked; this.setState({ auto: e.target.checked }, () => this.autoInstall()); },
       drives, noDrives: drives.length === 0,
       waiting: fw.waiting > 0 && !fw.copying,
       hasErr: !!st.err, errText: st.err, clearErr: () => this.setState({ err: '' }),

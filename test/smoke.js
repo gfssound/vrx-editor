@@ -36,6 +36,17 @@ function killTree(p) {
   else { try { process.kill(-p.pid, 'SIGTERM'); } catch (e) { try { p.kill('SIGTERM'); } catch (e2) { /* gone */ } } }
 }
 
+// A small RP2040 .uf2 (10 blocks) for the kept-firmware check.
+function smokeUf2() {
+  const b = Buffer.alloc(10 * 512);
+  for (let i = 0; i < 10; i++) {
+    const o = i * 512;
+    b.writeUInt32LE(0x0A324655, o); b.writeUInt32LE(0x9E5D5157, o + 4); b.writeUInt32LE(0x2000, o + 8);
+    b.writeUInt32LE(0x10000000 + i * 256, o + 12); b.writeUInt32LE(256, o + 16); b.writeUInt32LE(i, o + 20);
+    b.writeUInt32LE(10, o + 24); b.writeUInt32LE(0xe48bff56, o + 28); b.writeUInt32LE(0x0AB16F30, o + 508);
+  }
+  return b;
+}
 async function checkServer(port, logFile) {
   let st;
   for (let i = 0; i < 50; i++) {
@@ -55,6 +66,11 @@ async function checkServer(port, logFile) {
   ok(page.code === 200 && /<title>VRX Editor<\/title>/.test(page.text), 'page served');
   const js = await req(port, 'GET', '/sources.js');
   ok(js.code === 200 && js.text.length > 10000, 'page sources served');
+  // The chosen firmware is kept in the data folder (only one that passes its check)
+  const bad = await req(port, 'POST', '/api/firmware/kept', { name: 'x.uf2', b64: Buffer.alloc(2048).toString('base64') });
+  ok(bad.code === 400, 'firmware that fails its check isn\'t kept');
+  const k = await req(port, 'POST', '/api/firmware/kept', { name: 'VRX-414.uf2', fromZip: 'VRX-414.zip', notesName: 'notes.txt', notesText: '4.14', b64: smokeUf2().toString('base64') });
+  ok(k.code === 200, 'chosen firmware kept');
   return st;
 }
 
@@ -90,6 +106,16 @@ async function checkServer(port, logFile) {
       try { console.log(fs.readFileSync(log, 'utf8').slice(-3000)); } catch (e2) { console.log('(no app.log)'); }
     }
     killTree(p);
+    // Start again on the same data folder (a restart or an app update): the firmware is still there.
+    await sleep(1000); try { fs.unlinkSync(pf); } catch (e) { /* gone */ }
+    const p2 = spawn(runner, [path.join(dir, 'server.js'), '--no-open', '--port', '0', '--simulate', '2', '--data', tmp, '--port-file', pf, '--log', log],
+      { cwd: dir, env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }), stdio: 'inherit', detached: process.platform !== 'win32' });
+    try {
+      const port = await waitPort(pf, 90000, p2);
+      const k = JSON.parse((await req(port, 'GET', '/api/firmware/kept')).text);
+      ok(k.name === 'VRX-414.uf2' && k.fromZip === 'VRX-414.zip' && Buffer.from(k.b64, 'base64').equals(smokeUf2()), 'kept firmware still there after a restart');
+    } catch (e) { ok(false, 'restart: ' + e.message); }
+    killTree(p2);
   }
   if (arg('--gui')) {
     const data = path.resolve(arg('--data'));

@@ -225,6 +225,9 @@
       }
       if (await choose('the .uf2')) {
         ok(await until(function () { return /Checked: all/i.test(body()) && !/from VRX-414\.zip/.test(body()); }, 30000), 'bare .uf2 chosen through the app\'s picker and checked');
+        // it's kept: switch tabs and back
+        await tab('SETTINGS'); await tab('FIRMWARE');
+        ok(await until(function () { return /Checked: all/i.test(body()); }, 5000), 'chosen firmware still there after switching tabs');
         ok(/4\.14/.test(body()), 'version 4.14 read from the file name');
       }
       if (opts.drive !== false) {
