@@ -3,7 +3,10 @@
 Each version's section is put on its GitHub release page by `.github/workflows/release.yml`, and the app's update window shows it (up to the Downloads part). A version without a section gets the first lines of its commit messages instead.
 
 ## 0.1.12
-- **The Firmware tab remembers the firmware you chose.** It's kept on your computer and is still there after switching tabs, quitting and reopening, or updating the app, until you choose a different one (it says "kept from last time"). Only a file that passed its check is kept. The "Install on each VRX as it appears" tick also stays set while the app is open.
+- **Firmware installs one VRX at a time.** Install (or INSTALL ON ALL) puts every other VRX in the queue, and each starts when the one before it finishes. Copying several at once through one hub could stall, and a VRX in update mode runs on USB power, so a stalled one can't be unplugged without leaving it unable to start.
+- **No more "Install on each VRX as it appears".** Nothing installs until you click Install.
+- **If a copy stops partway**, the message now says to leave that VRX plugged in (unplugging it loses the power it's running on) and install on it again when it shows up a minute later.
+- **The Firmware tab remembers the firmware you chose.** It's kept on your computer and is still there after switching tabs, quitting and reopening, or updating the app, until you choose a different one (it says "kept from last time"). Only a file that passed its check is kept.
 
 ## 0.1.11
 - **Fixed: installing on five or more VRXs at once could freeze the firmware install.** A VRX drive that stops responding mid-copy tied up the few background workers the app uses for files, so every other copy, and the search for new VRXs in update mode, waited forever. Now at most **three copies run at a time** (six at once through one hub ran at a third of the speed and three hung); the rest show **Queued** and start as others finish. Each copy runs on its own, a copy that makes no progress for 30 s is stopped and reported ("This VRX stopped taking data…" with what to do), the others carry on, and quitting the app stops any copy still running.

@@ -336,13 +336,17 @@
       if (!d) return Promise.reject(new Error('That VRX is no longer in update mode.'));
       var chk = parseUf2(buf, name);
       if (!chk.ok) return Promise.reject(new Error(chk.problem));
-      if (d.state === 'copying') return Promise.reject(new Error('Already copying to this VRX.'));
-      d.state = 'copying'; d.progress = 0; d.file = name; d.error = '';
+      if (d.state === 'copying' || d.state === 'queued') return Promise.reject(new Error('Already installing on this VRX.'));
+      // One copy at a time, like the app: the others wait their turn.
+      d.state = 'queued'; d.progress = 0; d.file = name; d.error = ''; emit();
+      var run = link._fwTurn.then(function () {
+      if (fw.drives.indexOf(d) < 0) return Promise.reject(new Error('That VRX is no longer in update mode.'));
+      d.state = 'copying'; d.progress = 0;
       note('Copying ' + name + ' to RPI-RP2 (' + Math.round(buf.byteLength / 1024) + ' KB)…', 'info'); emit();
       var ms = Math.max(2500, buf.byteLength / 120), t0 = Date.now();
       return new Promise(function (resolve, reject) {
         (function step() {
-          if (d.interrupted) { d.state = 'failed'; reject(new Error('The copy was cut off, so the VRX’s firmware may be incomplete. Put it in update mode again (hold A/B and * while turning it on) and install again. If it won’t go into update mode, use the recovery steps in Zaxcom’s VRX manual.')); emit(); return; }
+          if (d.interrupted) { d.state = 'failed'; reject(new Error('The copy was cut off, so the VRX’s firmware is incomplete and it may not start. Plug it back in and try update mode (hold A/B and * while turning it on); if it doesn’t show up, it needs Zaxcom service.')); emit(); return; }
           d.progress = Math.min(1, (Date.now() - t0) / ms);
           if (d.progress < 1) { emit(); setTimeout(step, 120); return; }
           // Copy done: the VRX restarts itself and leaves the computer.
@@ -355,7 +359,11 @@
           emit(); resolve({ ok: true });
         })();
       });
+      });
+      link._fwTurn = run.catch(function () {});
+      return run;
     },
+    _fwTurn: Promise.resolve(),
     updateOpen: function () { return updOpen; },
     showUpdate: function () { updOpen = true; emit(); },
     hideUpdate: function () { var u = state.update; if (u.status === 'downloading' || u.status === 'restarting') return; updOpen = false; emit(); },

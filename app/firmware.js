@@ -13,9 +13,10 @@ const { fork } = require('child_process');
 const PENDING_MS = 15 * 60000; // after a copy, the next VRX seen within this time is checked for its new version
 // A copy that makes no progress for this long is stopped and reported (the drive has stopped responding).
 const STALL_MS = Number(process.env.VRX_COPY_STALL_MS) || 30000;
-// Copies at a time; more queue. Six at once through one hub (Dec 4 2026) ran at a third of the speed and three of
-// them hung; three or four at once has always worked.
-const MAX_COPIES = Number(process.env.VRX_MAX_COPIES) || 3;
+// One copy at a time; every other VRX waits its turn. Six at once through one hub (Dec 4 2026) ran at a third of
+// the speed and three of them hung, and a VRX in update mode runs on USB power, so a stalled one can't be
+// unplugged without losing it. (VRX_MAX_COPIES is for tests.)
+const MAX_COPIES = Number(process.env.VRX_MAX_COPIES) || 1;
 const timeout = (p, ms, fallback) => Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms))]);
 
 function create(log, touch) {
@@ -25,7 +26,7 @@ function create(log, touch) {
   let pending = [];          // { at, file, version }
   let lastGone = null;       // { name, at }: the VRX that most recently left the list
   let appeared = 0;          // counts drive appearances: the Mac reuses mount paths (RPI-RP2, RPI-RP2 1…), so each
-                             // new VRX in update mode gets its own number (`seen`) for "install on each as it appears"
+                             // new VRX in update mode gets its own number (`seen`), so a reused path counts as a new VRX
   let scanning = null; // the scan in progress
   const justDone = new Map(); // drive path -> time a copy finished there (the drive takes a moment to go away)
   const stuck = new Map();    // drive path -> time a copy there stalled (not offered again for a minute)
@@ -143,7 +144,7 @@ function create(log, touch) {
       if (r.stalled) {
         stuck.set(d.path, Date.now());
         log('firmware: copy stopped: no progress for', Math.round(STALL_MS / 1000), 's after', written, 'of', data.length, 'bytes to', d.path);
-        throw new Error('This VRX stopped taking data (' + Math.round(written / 1024) + ' of ' + Math.round(data.length / 1024) + ' KB copied), so its firmware may be incomplete. Unplug it, put it in update mode again (hold A/B and * while turning it on) and install again. If it won’t go into update mode, use the recovery steps in Zaxcom’s VRX manual.');
+        throw new Error('This VRX stopped taking data (' + Math.round(written / 1024) + ' of ' + Math.round(data.length / 1024) + ' KB copied), so its firmware is incomplete. Don’t unplug it: it runs on USB power, and a VRX with incomplete firmware may not start again. Leave it plugged in: it shows here again within a minute, then install on it again.');
       }
       log('firmware: copy failed after', written, 'of', data.length, 'bytes:', r.error);
       throw new Error('The copy was cut off (' + r.error + '), so the VRX’s firmware may be incomplete. Put it in update mode again (hold A/B and * while turning it on) and install again. If it won’t go into update mode, use the recovery steps in Zaxcom’s VRX manual.');

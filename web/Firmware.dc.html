@@ -67,7 +67,7 @@ body{margin:0;background:var(--c-1a1b1d, #1a1b1d)}
 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
 <h3 id="fw-s3" style="margin: 0; display: flex; align-items: center; gap: 10px; font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.1em; color: var(--c-e2e4e8, #e2e4e8)"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: var(--c-33373d, #33373d); color: var(--c-e2e4e8, #e2e4e8); display: flex; align-items: center; justify-content: center; font-family: Inter, Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 800">3</span>INSTALL</h3>
 <sc-if value="{{showAll}}" hint-placeholder-val="{{false}}"><button type="button" class="fwbtn" onClick="{{installAll}}" style="margin-left: auto; min-height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--c-3ddc6a, #3ddc6a); background: linear-gradient(180deg, var(--c-1f8a45, #1f8a45), var(--c-15602f, #15602f)); color: var(--c-f8fff9, #f8fff9); font-family: Rajdhani, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer">{{allText}}</button></sc-if>
-<label style="margin-left: {{autoMargin}}; display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: var(--c-c9ccd1, #c9ccd1); cursor: pointer"><input class="fwchk" type="checkbox" checked="{{auto}}" onChange="{{toggleAuto}}" style="width: 18px; height: 18px; accent-color: var(--c-00d2ff, #00d2ff)">Install on each VRX as it appears</label>
+<sc-if value="{{manyDrives}}" hint-placeholder-val="{{true}}"><span style="margin-left: {{oneMargin}}; font-size: 13px; color: var(--c-8d929a, #8d929a)">One VRX at a time; the others wait their turn.</span></sc-if>
 </div>
 <sc-if value="{{noDrives}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 16px 14px; border-radius: 8px; border: 1px dashed var(--c-45484d, #45484d); color: var(--c-8d929a, #8d929a); font-size: 14px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: var(--c-45484d, #45484d)"></span>No VRX in update mode yet (step 2).</div></sc-if>
 <sc-if value="{{manyDrives}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: var(--c-8d929a, #8d929a)">{{manyNote}}</div></sc-if>
@@ -112,8 +112,8 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.link = (typeof window !== 'undefined' && window.GuiBridgeLink) || null;
-    this.state = { file: null, auto: !!(this.link && this.link._fwAuto), err: '', started: {}, notesText: '', notesName: '', busy: '', pickErr: '', fromZip: '' };
-    if (this.link) this._unsub = this.link.subscribe(() => { this.autoInstall(); this.forceUpdate(); });
+    this.state = { file: null, err: '', started: {}, notesText: '', notesName: '', busy: '', pickErr: '', fromZip: '' };
+    if (this.link) this._unsub = this.link.subscribe(() => this.forceUpdate());
     this.restoreKept();
   }
   componentWillUnmount() { if (this._unsub) this._unsub(); }
@@ -129,7 +129,7 @@ class Component extends DCLogic {
   }
   setFile(name, bytes) {
     const check = this.link.fwCheck(bytes, name);
-    this.setState({ file: { name, bytes, check }, err: '' }, () => this.autoInstall());
+    this.setState({ file: { name, bytes, check }, err: '' });
   }
   // Files from the Choose button: Zaxcom's .zip as downloaded (the app takes the .uf2 and release notes out of it),
   // or a .uf2, with or without the release notes .txt.
@@ -165,7 +165,7 @@ class Component extends DCLogic {
     }
   }
   // A drive is remembered by when it appeared (`seen`), not by its path: the Mac mounts the next VRX at a path
-  // an earlier one used (RPI-RP2, RPI-RP2 1…), and "install on each as it appears" must still install it.
+  // an earlier one used (RPI-RP2, RPI-RP2 1…), and it's still a new VRX.
   driveKey(d) { return d.seen ? d.id + '#' + d.seen : d.id; }
   install(id) {
     const f = this.state.file;
@@ -173,12 +173,6 @@ class Component extends DCLogic {
     const fw = this.link && this.link.state.fw, d = fw && fw.drives.find((x) => x.id === id);
     this.setState({ err: '', started: Object.assign({}, this.state.started, { [d ? this.driveKey(d) : id]: true }) });
     this.link.fwInstall(id, f.bytes, f.name).catch((e) => this.setState({ err: e.message }));
-  }
-  // With "Install on each VRX as it appears" on, every new drive gets the checked file once.
-  autoInstall() {
-    const f = this.state.file, fw = this.link && this.link.state.fw;
-    if (!this.state.auto || !f || !f.check.ok || !fw) return;
-    fw.drives.forEach((d) => { if (d.state === 'ready' && !this.state.started[this.driveKey(d)]) this.install(d.id); });
   }
   renderVals() {
     const L = this.link, st = this.state;
@@ -214,7 +208,7 @@ class Component extends DCLogic {
     return {
       manyDrives: many, driveCols: many ? 'repeat(auto-fill, minmax(220px, 1fr))' : '1fr',
       manyNote: drives.length + ' drives in update mode. Any Raspberry Pi RP2040 board looks the same: make sure each one is a VRX.',
-      showAll: readyAll.length > 1 && !!f && !!ok, autoMargin: readyAll.length > 1 && !!f && !!ok ? '0' : 'auto',
+      showAll: readyAll.length > 1 && !!f && !!ok, oneMargin: readyAll.length > 1 && !!f && !!ok ? '0' : 'auto',
       allText: 'INSTALL ON ALL ' + readyAll.length,
       installAll: () => readyAll.forEach((d) => this.install(d.id)),
       hasSamples: !!(L && L.fwSample),
@@ -242,7 +236,6 @@ class Component extends DCLogic {
         };
       })(),
       units, noUnits: units.length === 0,
-      auto: st.auto, toggleAuto: (e) => { if (L) L._fwAuto = e.target.checked; this.setState({ auto: e.target.checked }, () => this.autoInstall()); },
       drives, noDrives: drives.length === 0,
       waiting: fw.waiting > 0 && !fw.copying,
       hasErr: !!st.err, errText: st.err, clearErr: () => this.setState({ err: '' }),

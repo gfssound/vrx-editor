@@ -241,7 +241,15 @@
         {
           if (!inst) all('button').filter(function (b) { return /INSTALL/.test(b.textContent); }).forEach(function (b) { note('install button: "' + norm(b.textContent) + '" disabled=' + b.disabled + ' title="' + (b.title || '') + '"'); });
           if (!inst) note('firmware page: ' + norm(body()).split('(RP2040)').slice(1).join(' ').slice(0, 700));
-          if (click(inst, 'stand-in VRX in update mode, INSTALL 4.14 ready')) ok(await until(function () { return /Copied\. The VRX is restarting with the new firmware/.test(body()); }, 30000), 'firmware copied to the drive');
+          ok(!/as it appears/i.test(body()), 'no auto-install option');
+          var allBtn = tiles.length > 1 ? all('button').filter(function (b) { return /^INSTALL ON ALL \d+$/.test(norm(b.textContent)); })[0] : null;
+          if (allBtn) {
+            ok(/One VRX at a time/.test(body()), 'says one VRX at a time');
+            if (click(allBtn, 'INSTALL ON ALL')) {
+              ok(await until(function () { return /Copied\. The VRX is restarting with the new firmware/.test(body()); }, 30000), 'firmware copied to the first drive');
+              ok(await until(function () { return !/Queued|Copying/.test(body()) && !all('button').some(function (b) { return /^INSTALL 4\.14$/.test(norm(b.textContent)) && !b.disabled; }); }, 60000), 'the queued VRX installed after it, nothing left waiting');
+            }
+          } else if (click(inst, 'stand-in VRX in update mode, INSTALL 4.14 ready')) ok(await until(function () { return /Copied\. The VRX is restarting with the new firmware/.test(body()); }, 30000), 'firmware copied to the drive');
         }
       }
     }

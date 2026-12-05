@@ -26,7 +26,7 @@ for (let k = 0; k < 8; k++) {
 }
 const pf = path.join(tmp, 'port'), logf = path.join(tmp, 'app.log');
 const srv = spawn(process.execPath, [path.join(__dirname, '..', 'app', 'server.js'), '--no-open', '--port', '0', '--simulate', '1', '--data', tmp, '--port-file', pf, '--log', logf],
-  { env: Object.assign({}, process.env, { VRX_UF2_DIRS: dirs.join(path.delimiter), VRX_COPY_STALL_MS: '4000' }), stdio: 'ignore' });
+  { env: Object.assign({}, process.env, { VRX_UF2_DIRS: dirs.join(path.delimiter), VRX_COPY_STALL_MS: '2000' }), stdio: 'ignore' });
 
 function req(port, p, method, body) {
   return new Promise((resolve) => {
@@ -54,7 +54,7 @@ const withTimeout = (p, ms) => Promise.race([p, sleep(ms).then(() => ({ timedOut
     const stuck = res.slice(0, 5);
     ok(stuck.every((r) => !r.timedOut && r.error && /stopped taking/.test(r.error)), 'the stuck drives are reported, not waited on forever: ' + JSON.stringify(stuck.map((r) => r.timedOut ? 'still waiting' : r.error || 'ok')).slice(0, 300));
     const runs = (fs.readFileSync(logf, 'utf8').match(/\((\d+) copies running\)/g) || []).map((x) => Number(x.match(/\d+/)[0]));
-    ok(Math.max(1, ...runs) <= 3, 'never more than 3 copies at once (most seen: ' + Math.max(1, ...runs) + '); the rest queued');
+    ok(Math.max(1, ...runs) === 1, 'one copy at a time (most seen: ' + Math.max(1, ...runs) + '); the rest queued');
     const s3 = await withTimeout(req(port, '/api/state'), 3000);
     ok(!s3.timedOut && s3.fw && !s3.fw.copying, 'nothing left showing as copying');
   } finally { srv.kill(); }
